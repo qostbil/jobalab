@@ -1,0 +1,95 @@
+// Тесттердің ортақ көмекшілері: файл оқу, беттерді браузерсіз ашу, демо күйді база жолдарына айналдыру.
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const root = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+const { seed } = require('../js/data.js');
+const DBM = require('../js/db.js');
+
+function boot(user, hash) {
+  const store = { 'pbl-user': user && JSON.stringify(user) };
+  const app = { innerHTML: '' };
+  const ctx = {
+    console, setTimeout, Date, Math, JSON, String, Number, Object, Array, Set,
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v), removeItem: (k) => delete store[k] },
+    location: { hash, replace(h) { this.hash = h; } },
+    document: { getElementById: () => app, addEventListener() {}, title: '' },
+    addEventListener() {},
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of ['js/data.js', 'js/logic.js', 'js/app.js']) vm.runInContext(read(f), ctx, { filename: f });
+  return { html: app.innerHTML, ctx };
+}
+const views = [
+  [null, '#login', 'Үйірмелер мен жобалар'],
+  [{ role: 'student', id: 's1' }, '#s', 'Маған арналған жарыстар'],
+  [{ role: 'student', id: 's1' }, '#s-tasks', 'тексеруде'],
+  [{ role: 'student', id: 's4' }, '#s-tasks', 'Жіберу'],
+  [{ role: 'student', id: 's9' }, '#s', 'Сабаққа қатысу'],
+  [{ role: 'student', id: 's1' }, '#s-comps', 'OPE-3'],
+  [{ role: 'student', id: 's1' }, '#s-team', 'жауапты оқушы'],
+  [{ role: 'resp', id: 's2' }, '#r', 'Мұғалімге жіберу'],
+  [{ role: 'resp', id: 's2' }, '#r-team', 'Еске салу'],
+  [{ role: 'teacher', id: 'nurlan' }, '#club-o', 'тақырыптар'],
+  [{ role: 'teacher', id: 'nurlan' }, '#club-o-students', 'Деңгей'],
+  [{ role: 'teacher', id: 'nurlan' }, '#club-o-tasks', 'Тексеру кезегі'],
+  [{ role: 'teacher', id: 'nurlan' }, '#club-o-comps', 'Тіркеу'],
+  [{ role: 'teacher', id: 'nurlan' }, '#club-o-resp', 'Жауапты оқушы'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m', 'Назар аудару керек'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m', 'Маған тексеруге келгендер'],
+  [{ role: 'teacher', id: 'nurlan' }, '#m', 'Маған тексеруге келгендер'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#club-v-levels', 'Алғашқы жұмыстар'],
+  [{ role: 'resp', id: 's2' }, '#r-review', 'Тексеруге келгендер'],
+  [{ role: 'student', id: 's3' }, '#s', 'GitHub-ты байланыстыр'],
+  [{ role: 'student', id: 's1' }, '#s', 'Деңгейлер жолы'],
+  [{ role: 'student', id: 's13' }, '#s', 'ЖИ-мен тексеру'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#club-r', 'Робототехника'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#club-v', 'VibeCoders'],
+];
+
+function toRows(S) {
+  const n = (v) => v ?? null;
+  return {
+    pbl_people: [...S.teachers.map((t) => ({ id: t.id, role: 'teacher', name: t.name })),
+      ...S.students.map((s) => ({ id: s.id, role: 'student', name: s.name, cls: s.cls, grade: s.grade, github: n(s.github), solved_before: s.solvedBefore || 0, vc_level: S.vcLevel[s.id] || 1 }))],
+    pbl_clubs: S.clubs.map((c) => ({ ...c })),
+    pbl_club_teachers: S.teachers.flatMap((t) => t.clubIds.map((c) => ({ club_id: c, teacher_id: t.id }))),
+    pbl_teams: S.teams.map((t) => ({ id: t.id, club_id: t.clubId, name: t.name, responsible_id: t.responsibleId })),
+    pbl_team_members: S.teams.flatMap((t) => t.memberIds.map((m) => ({ team_id: t.id, student_id: m }))),
+    pbl_sessions: S.sessions.map((x) => ({ team_id: x.teamId, day: x.day, time: x.time })),
+    pbl_competitions: S.competitions.map((c) => ({ id: c.id, club_id: c.clubId, title: c.title, date: c.date, place: c.place, grades: c.grades })),
+    pbl_registrations: S.competitions.flatMap((c) => c.registered.map((s) => ({ competition_id: c.id, student_id: s }))),
+    pbl_tasks: S.tasks.map((t) => ({ id: t.id, club_id: t.clubId, team_id: t.teamId, title: t.title, due: t.due, kind: t.kind, max: t.max, source: n(t.source), repo: n(t.repo), issue: n(t.issue), assignees: t.assignees || [] })),
+    pbl_submissions: S.tasks.flatMap((t) => Object.entries(t.subs).map(([sid, x]) => ({ task_id: t.id, student_id: sid, status: x.status, note: n(x.note), video: n(x.video), pr: n(x.pr),
+      approvals: x.approvals || [], merged: !!x.merged, score: n(x.score), comment: n(x.comment), resp_score: n(x.respScore), resp_comment: n(x.respComment), at: n(x.at) }))),
+    pbl_level_work: Object.entries(S.levelWork).map(([sid, w]) => ({ student_id: sid, url: w.url, prompt: w.prompt, status: w.status, at: n(w.at), ai: n(w.ai), score: n(w.score), comment: n(w.comment), resp_score: null, resp_comment: null })),
+    pbl_ai_checks: S.aiChecks.map((c) => ({ student_id: c.studentId, date: c.date })),
+    pbl_attendance: S.attendance.map((a) => ({ id: a.id, team_id: a.teamId, date: a.date, by: a.by, status: a.status, marks: a.marks })),
+    pbl_solves: S.solves.map((x) => ({ student_id: x.studentId, date: x.date, topic: x.topic, site: x.site })),
+    pbl_progress: Object.entries(S.progress).flatMap(([sid, m]) => Object.entries(m).map(([topic, pct]) => ({ student_id: sid, topic, pct }))),
+    pbl_reminders: S.reminders.map((r) => ({ task_id: r.taskId, student_id: r.studentId, by: r.by, date: r.date })),
+    pbl_first_works: S.firstWorks.map((f) => ({ student_id: f.studentId, title: f.title, url: f.url })),
+  };
+}
+const rows = toRows(seed());
+async function bootDb(user, hash, data = rows) {
+  const app = { innerHTML: '' }, calls = [];
+  const ctx = {
+    console, setTimeout, Date, Math, JSON, String, Number, Object, Array, Set, Promise,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    location: { hash, replace(h) { this.hash = h; } },
+    document: { getElementById: () => app, addEventListener() {}, title: '' },
+    addEventListener() {}, supabase: {},
+    PBL_CONFIG: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk', loginDomain: 'pbl.local' },
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of ['js/db.js', 'js/data.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
+  ctx.PBL_DB = { ...ctx.PBL_DB, connect() {}, userId: async () => user?.id || null, load: async (uid) => ({ S: DBM.toState(data), me: DBM.roleOf(data, uid) }), call: async (fn, a) => calls.push([fn, a]) };
+  vm.runInContext(read('js/app.js'), ctx, { filename: 'js/app.js' });
+  const loading = app.innerHTML;
+  await new Promise((r) => setTimeout(r, 0));
+  return { html: app.innerHTML, loading, calls };
+}
+
+module.exports = { read, seed, DBM, boot, bootDb, views, toRows, rows };
