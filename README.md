@@ -40,7 +40,7 @@ python3 -m http.server 8000
 
 Сосын браузерде `http://localhost:8000` ашылады.
 
-Тексеру: `node tests/test.js`
+Тексеру: `node tests/test.js`. PR-да `.github/workflows/test.yml` сайт тесттері мен базаның RLS тексерісін өзі жүргізеді.
 
 ## Жариялау
 
