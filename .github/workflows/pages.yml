@@ -1,21 +1,28 @@
 name: GitHub Pages
 
+# main сайттың түбірінде, әр ашық PR-дың алдын ала көрінісі pr/<нөмір>/ ішінде.
+# pull_request_target main-дегі осы файлмен жүреді: PR коды іске қосылмайды, тек файлдары көшіріледі.
+# Fork-тан келген PR-ға алдын ала көру жасалмайды, себебі оның беті негізгі сайтпен бір домен ішінде ашылады.
 on:
   push:
     branches: [main]
+  pull_request_target:
+    types: [opened, reopened, synchronize, closed]
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  pull-requests: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
+    if: github.event_name != 'pull_request_target'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,15 +33,53 @@ jobs:
 
   deploy:
     needs: test
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Ашық PR-лар тізімі
+        run: |
+          gh api "repos/$REPO/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.repo.full_name == env.REPO) | "\(.number) \(.head.sha)"' > prs.txt
+          while read -r n sha; do git fetch -q origin "pull/$n/head"; done < prs.txt
+          cat prs.txt
+      - name: Сайтты жинау
+        run: .github/scripts/build-site.sh _site < prs.txt
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: PR-ларға сілтеме жазу
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          EVENT_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          EVENT_ACTION: ${{ github.event.action }}
+        run: |
+          mark='<!-- pbl-preview -->'
+          upsert() { # $1 = PR нөмірі, $2 = мәтін
+            id=$(gh api "repos/$REPO/issues/$1/comments?per_page=100" --jq "[.[] | select(.body | contains(\"$mark\"))][0].id // empty")
+            if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$2" >/dev/null
+            else gh api "repos/$REPO/issues/$1/comments" -f body="$2" >/dev/null; fi
+          }
+          while read -r n sha; do
+            upsert "$n" "$mark
+          **Алдын ала көру:** ${PAGE_URL}pr/$n/
+
+          Соңғы commit: \`${sha:0:7}\`. Бұл бет демо режимде ашылады, нақты базаға қосылмайды."
+          done < prs.txt
+          if [ -n "$EVENT_PR" ] && [ "$EVENT_FORK" = true ] && [ "$EVENT_ACTION" != closed ]; then
+            upsert "$EVENT_PR" "$mark
+          Fork-тан келген PR-ға алдын ала көру жасалмайды. Көру үшін тармақты осы репоға жіберіңіз."
+          fi

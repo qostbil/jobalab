@@ -9,7 +9,8 @@ assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 
 (async () => {
-  for (const [u, h] of views) {
+  // Профиль, портфолио мен баптаулар әзірге тек демода (базада кестесі жоқ), сондықтан салыстырмаймыз.
+  for (const [u, h] of views.filter(([, x]) => !x.endsWith('-profile'))) {
     // Базада рөлді сайт өзі анықтайды (жауапты оқушы = бір командаға жауапты), демоны да сол рөлмен ашамыз.
     const demo = boot(u && DBM.roleOf(rows, u.id), h).html, db = await bootDb(u, h);
     // «Оқушы қосу» тек базада болады, қалғаны бірдей болуы керек.
