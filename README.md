@@ -61,6 +61,7 @@ python3 -m http.server 8000
 ## Файлдар
 
 - `index.html`, `styles.css` — бет пен стиль
+- `img/logo.svg` — логотип пен favicon [браузер қойындысындағы белгіше]
 - `js/config.js` — Supabase мекенжайы мен ашық кілт (бос болса демо)
 - `js/db.js` — Supabase-тен оқу, өзгерістерді pbl_* функцияларына жіберу
 - `js/data.js` — демо деректер

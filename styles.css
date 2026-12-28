@@ -31,7 +31,7 @@ button{font:inherit;cursor:pointer}
 .app{display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);min-height:100vh}
 .top{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid var(--li);background:rgba(255,255,255,.85);backdrop-filter:saturate(1.4) blur(12px);position:sticky;top:0;z-index:5}
 .logo{font-weight:700;font-size:20px;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-.logo i{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--b),#7a5af8);display:grid;place-items:center;color:#fff;font-size:10px;font-style:normal;box-shadow:var(--sh2)}
+.logo .mark{width:32px;height:32px;flex:none}
 .sp{flex:1}
 .me{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}.me small{display:block;color:var(--mu);font-weight:400}
 .out{background:#fff;border:1px solid var(--li);border-radius:10px;height:36px;padding:0 14px;color:var(--ink2);font-weight:500}

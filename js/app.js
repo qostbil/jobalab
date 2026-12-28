@@ -80,7 +80,7 @@
     const home = () => !me ? '#login' : me.role === 'student' ? '#s' : me.role === 'resp' ? '#r' : '#m';
 
   function viewLogin() {
-    if (DB) return `<div class="login"><div class="logo"><i>PBL</i>PBL</div>
+    if (DB) return `<div class="login"><div class="logo"><img class="mark" src="img/logo.svg" alt="">PBL</div>
       <h1>Үйірмелер мен жобалар бір жерде</h1>
       <p>Мұғалім берген логин мен құпиясөзбен кіріңіз. Мұғалімдер email-мен кіреді.</p>
       <form class="c" id="signin" style="max-width:360px;margin:0 auto;display:grid;gap:10px;text-align:left">
@@ -100,7 +100,7 @@
           <label>Құпиясөз<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
           <button class="btn wide">Тіркелу</button><p class="k">Тіркелген соң мұғалім сізді үйірме мен командаға қосады.</p></form>`;
     return `<div class="login"><div class="auth">
-      <div class="auth-hero"><div class="logo"><i>PBL</i>PBL</div>
+      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt="">PBL</div>
         <h1>Үйірмелер мен жобалар бір жерде</h1>
         <p>Project Based Learning [жобаға негізделген оқыту]. Олимпиада, робототехника және VibeCoders. Бұл демо нұсқа: барлық аттар мен сандар үлгі ғана.</p></div>
       <div class="c auth-card">
@@ -121,7 +121,7 @@
     const mark = (k, col) => (col ? `<span class="dot" style="background:${col}"></span>` : ic(k));
     const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Үйірмелерім</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
     return `<div class="app">
-      <header class="top"><a class="logo" href="${home()}"><i>PBL</i>PBL</a><span class="sp"></span>
+      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt="">PBL</a><span class="sp"></span>
         <div class="me">${av(accName(acc), Math.max(0, ACCOUNTS.indexOf(acc)))}<div>${esc(accName(acc))}<small>${acc.sub}</small></div></div>
         <button class="out" data-act="logout">Шығу</button></header>
       <nav class="nav" aria-label="Мәзір">${links}${extraNav}</nav>
