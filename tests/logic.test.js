@@ -174,4 +174,13 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
     const m = P.monitor(S2, ['o']); assert.ok(m.some((r) => r.sid === 's5' && r.behind), 's5 артта қалып жатыр (қатысу 0%)');
     assert.ok(m.every((r, i) => i === 0 || m[i - 1].behind >= r.behind), 'артта қалғандар жоғарыда');
     assert.ok(P.monitor(S2, ['o'], 't7').every((r) => ['s7', 's8'].includes(r.sid)), 'команда сүзгісі'); }
+  // Деңгей қадамдары ретімен; деңгей біткенде келесісі ашылады
+  { const S3 = seed();
+    assert.ok(P.completeStep(S3, 's1', '2.2').error, 'қадам аттап өтуге болмайды');
+    assert.ok(P.completeStep(S3, 's1', '2.1').ok && !P.completeStep(S3, 's1', '2.1').ok, 'бір қадам бір рет');
+    const up = P.completeStep(S3, 's1', '2.2'); assert.strictEqual(up.levelUp, 2); assert.strictEqual(S3.vcLevel.s1, 3);
+    assert.strictEqual(P.levelProgress(S3, 's1')[2].steps[0].state, 'current');
+    assert.ok(!P.allLevelsDone(S3, 's1'));
+    for (const l of P.levelProgress(S3, 's1')) for (const x of l.steps) if (x.state !== 'done') P.completeStep(S3, 's1', x.id);
+    assert.ok(P.allLevelsDone(S3, 's1'), 'барлық деңгей бітті'); }
 }

@@ -17,7 +17,7 @@
   let uid = null;
   let loginTab = 'in';
   const draft = {}; // жауапты оқушының сақталмаған белгілері, teamId → marks
-  const ui = { tview: 'kanban', tfilter: 'all', ptab: 'over', mclub: '', mteam: '' }; // көрініс таңдаулары (сақталмайды)
+  const ui = { tview: 'kanban', tfilter: 'all', ptab: 'over', mclub: '', mteam: '', lvl: 0 }; // көрініс таңдаулары (сақталмайды)
 
   function load() {
     try { const s = JSON.parse(store.get(KEY)); if (s && s.version === 4) return s; } catch (e) { /* бүлінген болса, жаңадан */ }
@@ -54,6 +54,7 @@
     chk: '<path d="M4 12l5 5 11-11"/>', plus: '<path d="M12 5v14M5 12h14"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     proj: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     reload: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>', home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
     gh: '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.6-1.4 5.6-6a4.7 4.7 0 0 0-1.3-3.2 4.4 4.4 0 0 0-.1-3.2s-1-.3-3.3 1.3a11.3 11.3 0 0 0-6 0C6.8 2.6 5.8 2.9 5.8 2.9a4.4 4.4 0 0 0-.1 3.2A4.7 4.7 0 0 0 4.4 9.3c0 4.6 2.9 5.7 5.6 6a3 3 0 0 0-.8 2.3V21"/>', users: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/>',
   };
@@ -254,11 +255,28 @@
     const act = t.source === 'github' ? ghLink(t, P.subOf(S, t, sid)) : canSend ? `<button class="btn sm" data-act="send" data-t="${t.id}">Жіберу</button>` : '';
     return { st, act, sub: `${taskSub(t, sid)} · мерзімі ${dmy(t.due)}` };
   }
-  function viewStudentTasks(sid) {
-    const { list, cols } = P.taskBoard(S, sid, ui.tfilter);
-    const head = `<div class="hello"><h3>Тапсырмалар</h3><span class="sp"></span>${segBtns('tview', ui.tview, [['kanban', 'Kanban', 'task'], ['list', 'Тізім', 'proj'], ['cal', 'Күнтізбе', 'cal']])}</div>
+  // VibeCoders деңгейлері: әр деңгейде ретімен орындалатын қадамдар, әрқайсысы шағын сабақ
+  function levelsView(sid) {
+    const lv = P.levelProgress(S, sid), cur = lv.find((l) => l.done < l.steps.length), all = !cur;
+    const pick = lv.find((l) => l.n === ui.lvl) || cur || lv[lv.length - 1];
+    const side = lv.map((l) => { const full = l.done === l.steps.length, now = l === cur;
+      return `<button type="button" class="lvl ${l === pick ? 'on' : ''} ${full ? 'ok' : now ? 'now' : 'off'}" data-act="lvl" data-v="${l.n}"><b>${full ? '✓' : l.n}</b><span>${esc(l.title)}<small>${l.done}/${l.steps.length} қадам</small></span></button>`; }).join('');
+    const steps = pick.steps.map((x, i) => `<div class="step ${x.state}"><div class="sn">${x.state === 'done' ? '✓' : x.state === 'locked' ? ic('lock') : i + 1}</div><div class="t"><b>${esc(x.t)}</b>
+      ${x.state === 'locked' ? '<small>Алдыңғы қадамды орындағанда ашылады</small>' : `<p>${esc(x.lesson)}</p><div class="do"><span class="k">Тапсырма:</span> ${esc(x.do)}</div>`}
+      ${x.state === 'current' ? `<button class="btn sm" data-act="stepdone" data-v="${x.id}">${ic('chk')}Орындадым</button>` : ''}</div></div>`).join('');
+    const teamBox = `<div class="c s12 lockbox ${all ? 'open' : ''}">${ic(all ? 'users' : 'lock')}<div><b>Команда тапсырмалары</b><div class="k">${all ? 'Барлық деңгей бітті: команда тапсырмалары ашылды.' : 'Алдымен жүйенің тапсырмалары: 9 деңгейдің барлық қадамын бітіргенде команда тапсырмалары ашылады.'}</div></div></div>`;
+    return `<div class="c s4 lvls"><h4>VibeCoders деңгейлері</h4>${side}</div>
+      <div class="c s8"><h4>${pick.n}-деңгей: ${esc(pick.title)} <span class="chip ${pick.done === pick.steps.length ? 'ok' : 'b'}">${pick.done}/${pick.steps.length}</span></h4>
+      <div class="bar" style="margin-bottom:12px"><span style="width:${Math.round((pick.done / pick.steps.length) * 100)}%"></span></div>${steps}</div>${teamBox}`;
+  }
+  function viewStudentTasks(sid, view) {
+    if (['kanban', 'list', 'cal', 'levels'].includes(view)) ui.tview = view; // #s-tasks-levels сияқты сілтеме
+    const { list, cols, locked } = P.taskBoard(S, sid, ui.tfilter);
+    const inVc = P.clubIdsOf(S, sid).includes('v');
+    const head = `<div class="hello"><h3>Тапсырмалар</h3><span class="sp"></span>${segBtns('tview', ui.tview, [['kanban', 'Kanban', 'task'], ['list', 'Тізім', 'proj'], ['cal', 'Күнтізбе', 'cal'], ...(inVc ? [['levels', 'Деңгейлер', 'cup']] : [])])}</div>
       <div class="s12 row-c" style="gap:8px">${segBtns('tfilter', ui.tfilter, [['mine', 'Менікі'], ['team', 'Команданікі'], ['all', 'Барлығы']])}<span class="k">${list.length} тапсырма</span></div>`;
     let body;
+    if (ui.tview === 'levels' && inVc) return head.replace(/<div class="s12 row-c"[\s\S]*$/, '') + levelsView(sid);
     if (ui.tview === 'kanban') {
       body = [['todo', 'Істеу керек'], ['review', 'Тексеруде'], ['done', 'Бітті']].map(([k, title]) => `<div class="c s4 kcol"><h4>${title} <span class="chip">${cols[k].length}</span></h4>${cols[k].map((t) => { const r = taskRow(t, sid);
         return `<div class="kcard">${clubDot(t.clubId)}<div class="t"><b>${esc(t.title)}</b><small>${r.sub}</small><div class="row-c" style="gap:6px;margin-top:6px">${taskChip(t, sid)}${r.act}</div></div></div>`; }).join('') || empty('Бос')}</div>`).join('');
@@ -272,7 +290,8 @@
     } else {
       body = `<div class="c s12">${list.map((t) => { const r = taskRow(t, sid); return `<div class="li">${clubDot(t.clubId)}<div class="t">${esc(t.title)}<small>${r.sub}</small></div>${taskChip(t, sid)}${r.act}</div>`; }).join('') || empty('Тапсырма жоқ')}</div>`;
     }
-    return head + body + '<p class="k s12">VibeCoders тапсырмалары GitHub Issues-тен келеді: жұмысты GitHub-та pull request етіп жібересіз.</p>';
+    const lockNote = locked.length ? `<p class="k s12">${ic('lock')} ${locked.length} команда тапсырмасы 9 деңгейді бітіргенде ашылады.</p>` : '';
+    return head + body + lockNote + '<p class="k s12">VibeCoders тапсырмалары GitHub Issues-тен келеді: жұмысты GitHub-та pull request етіп жібересіз.</p>';
   }
 
   // Жобаларым: әр жобаның алғашқы беті шағын терезеде көрінеді.
@@ -644,7 +663,7 @@
       body = errorView('Бұл бет табылмады', 'Сілтеме ескірген не қате жазылған болуы мүмкін.');
     } else if (a === 's' && studentId) {
       nav = me.role === 'resp' ? respNav(studentId) : studentNav(studentId);
-      body = b === 'profile' ? viewProfile() : b === 'tasks' ? viewStudentTasks(studentId) : b === 'projects' ? viewStudentProjects(studentId, c) : b === 'project' ? viewProject(studentId, c) : b === 'comps' ? viewStudentComps(studentId) : b === 'team' ? viewStudentTeam(studentId) : viewStudentHome(studentId);
+      body = b === 'profile' ? viewProfile() : b === 'tasks' ? viewStudentTasks(studentId, c) : b === 'projects' ? viewStudentProjects(studentId, c) : b === 'project' ? viewProject(studentId, c) : b === 'comps' ? viewStudentComps(studentId) : b === 'team' ? viewStudentTeam(studentId) : viewStudentHome(studentId);
     } else if (a === 'r' && me.role === 'resp') {
       nav = respNav(studentId); body = b === 'team' ? viewRespTeam(studentId) : b === 'review' ? viewRespReview(studentId) : viewRespAttendance(studentId);
     } else if (a === 'm' && me.role === 'teacher') {
@@ -711,6 +730,9 @@
     setting: (el) => { const r = P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, el.dataset.n, el.dataset.v); save(); if (r.error) toast(r.error); render(); },
     retry: () => location.reload(),
     tview: (el) => { ui.tview = el.dataset.v; render(); },
+    lvl: (el) => { ui.lvl = Number(el.dataset.v); render(); },
+    stepdone: (el) => { const r = P.completeStep(S, me.id, el.dataset.v); save(); if (r.error) return toast(r.error);
+      if (r.levelUp) { ui.lvl = 0; toast(`${r.levelUp}-деңгей бітті! Келесі деңгей ашылды`, true); } else toast('Қадам орындалды', true); render(); },
     tfilter: (el) => { ui.tfilter = el.dataset.v; render(); },
     ptab: (el) => { ui.ptab = el.dataset.v; render(); },
     pwd: () => toast('Демо: құпиясөзді нақты нұсқада өзгертесіз'),

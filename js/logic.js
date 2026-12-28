@@ -148,6 +148,31 @@
     if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login)) return false;
     student(S, sid).github = login; return true;
   }
+  // Деңгей қадамдары: ретімен орындалады, деңгейдің барлық қадамы біткенде келесі деңгей ашылады
+  const LV = () => root.PBL_LEVELS || [];
+  const stepsDone = (S, sid) => (S.vcSteps && S.vcSteps[sid]) || [];
+  function levelProgress(S, sid) {
+    const done = stepsDone(S, sid);
+    let open = true;
+    return LV().map((l) => {
+      const steps = (l.steps || []).map((x, i) => {
+        const id = l.n + '.' + i, ok = done.includes(id);
+        const st = ok ? 'done' : open ? 'current' : 'locked';
+        if (!ok) open = false;
+        return { ...x, id, state: st };
+      });
+      return { n: l.n, title: l.title, steps, done: steps.filter((x) => x.state === 'done').length };
+    });
+  }
+  const allLevelsDone = (S, sid) => levelProgress(S, sid).every((l) => l.done === l.steps.length);
+  function completeStep(S, sid, id) {
+    const cur = levelProgress(S, sid).flatMap((l) => l.steps).find((x) => x.state === 'current');
+    if (!cur || cur.id !== id) return { error: 'Алдымен алдыңғы қадамды орындаңыз' };
+    S.vcSteps = S.vcSteps || {}; S.vcSteps[sid] = [...stepsDone(S, sid), id];
+    const lv = levelProgress(S, sid).find((l) => l.n === Number(id.split('.')[0]));
+    if (lv.done === lv.steps.length) { S.vcLevel = S.vcLevel || {}; S.vcLevel[sid] = Math.max(levelOf(S, sid), Math.min(lv.n + 1, LV().length)); return { ok: true, levelUp: lv.n }; }
+    return { ok: true };
+  }
   function submitLevelWork(S, sid, url, prompt) {
     if (!/^https?:\/\/\S+$/.test(url)) return false;
     S.levelWork[sid] = { url, prompt: prompt || '', status: 'submitted', at: today() };
@@ -295,10 +320,14 @@
   // Тапсырмалар: Kanban бағандары мен сүзгі (Менікі = жеке, Команданікі = командалық)
   const KANBAN = { todo: 'todo', late: 'todo', redo: 'todo', submitted: 'review', checked: 'done' };
   function taskBoard(S, sid, filter = 'all') {
-    const list = tasksFor(S, sid).filter((t) => filter === 'all' || (filter === 'team' ? t.kind === 'team' : t.kind !== 'team'));
+    // VibeCoders-те команда тапсырмалары 9 деңгей біткенде ашылады (бұрын жіберілгендері көріне береді)
+    const open = (S.vcSteps && S.vcSteps[sid]) ? allLevelsDone(S, sid) : true;
+    const isLocked = (t) => t.clubId === 'v' && t.kind === 'team' && !open && ['todo', 'late'].includes(taskState(S, t, sid));
+    const all = tasksFor(S, sid).filter((t) => filter === 'all' || (filter === 'team' ? t.kind === 'team' : t.kind !== 'team'));
+    const list = all.filter((t) => !isLocked(t)), locked = all.filter(isLocked);
     const cols = { todo: [], review: [], done: [] };
     for (const t of list) cols[KANBAN[taskState(S, t, sid)]].push(t);
-    return { list, cols };
+    return { list, cols, locked };
   }
   // Мұғалімнің бақылау тақтасы: кім белсенді, кім артта қалып жатыр
   function monitor(S, clubIds, teamId) {
@@ -436,7 +465,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery, taskBoard, monitor,
+    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeStep, allLevelsDone,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;

@@ -40,3 +40,7 @@ assert.ok(boot({ role: 'student', id: 's1' }, '#s-team').html.includes('Орта
 assert.ok(boot({ role: 'student', id: 's1' }, '#s-profile').html.includes('Командаларым'), 'профильде командалар');
 const mon = boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html;
 assert.ok(mon.includes('Бақылау тақтасы') && mon.includes('артта қалып жатыр') && mon.includes('data-act="monclub"'), 'мұғалімнің бақылау тақтасы');
+// VibeCoders деңгейлері тапсырмаларда
+const lv = boot({ role: 'student', id: 's1' }, '#s-tasks-levels').html;
+assert.ok(lv.includes('VibeCoders деңгейлері') && lv.includes('2-деңгей: GitHub') && lv.includes('data-act="stepdone" data-v="2.1"') && lv.includes('Команда тапсырмалары'), 'деңгейлер және ағымдағы қадам');
+assert.ok(!boot({ role: 'student', id: 's9' }, '#s-tasks-levels').html.includes('VibeCoders деңгейлері'), 'VibeCoders-те жоқ оқушыға деңгейлер жоқ');
