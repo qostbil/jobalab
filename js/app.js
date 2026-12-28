@@ -106,7 +106,7 @@
       <div class="c auth-card">
         <div class="seg auth-tabs" role="tablist"><button role="tab" aria-pressed="${tab === 'in'}" data-act="authtab" data-v="in">Кіру</button><button role="tab" aria-pressed="${tab === 'up'}" data-act="authtab" data-v="up">Тіркелу</button></div>
         <button class="btn wide gh" data-act="ghsignin">${ic('gh')}GitHub арқылы кіру</button>
-        <button class="btn wide g" data-act="cfsignin"><span class="cf">CF</span>ClassFlow арқылы кіру</button>
+        <button class="btn wide g" data-act="cfsignin"><svg class="cf" viewBox="0 0 512 512" aria-hidden="true"><path fill="#998CF8" d="M59.11 154.91 256.00 40.00 452.89 154.91 387.60 193.02 256.00 116.68 126.47 193.59Z"/><path fill="#352AAB" d="M59.11 154.91 126.47 193.59 126.47 313.57 256.00 390.48 256.00 472.00 59.11 357.44Z"/><path fill="#5F51E0" d="M256.00 270.39 452.89 154.91 452.89 236.77 327.96 309.08 327.96 347.65 424.33 289.51 424.33 326.58 327.96 383.92 327.96 429.05 256.00 472.00Z"/></svg>ClassFlow арқылы кіру</button>
         <div class="or"><span>немесе</span></div>${form}</div></div>
       <h2 class="acc-h">Демо аккаунттар</h2>
       <div class="accounts">${ACCOUNTS.map((a, i) => `<button class="acc" data-act="login" data-i="${i}">${av(accName(a), i)}<span><b>${esc(accName(a))}</b><small>${a.sub}</small><small>${a.hint}</small></span></button>`).join('')}</div>
