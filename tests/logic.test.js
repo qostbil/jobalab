@@ -107,3 +107,39 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
   assert.ok(P.projectsFor(T, 's1').some((x) => x.title === 'Мәзір'), 'командалас жобасы да көрінеді');
   assert.ok(!P.projectsFor(T, 's9').some((x) => x.title === 'Мәзір'));
 }
+
+// Профиль, байланыстар, баптаулар, портфолио
+{
+  const T = seed();
+  assert.ok(P.updateProfile(T, 'student', 's1', { name: 'А', bio: '', skills: '' }).error, 'тым қысқа ат');
+  assert.ok(P.updateProfile(T, 'student', 's1', { name: 'Аружан Т.', bio: 'x'.repeat(301) }).error, 'ұзын bio');
+  assert.ok(P.updateProfile(T, 'student', 's1', { name: 'Аружан Т.', color: 'red' }).error, 'түс hex болсын');
+  assert.ok(P.updateProfile(T, 'student', 's1', { name: 'Аружан Т.', bio: 'Сайт жасаймын', skills: 'Python, HTML, Python', color: '#12a150' }).ok);
+  assert.deepStrictEqual(P.student(T, 's1').skills, ['Python', 'HTML'], 'қайталанған дағды бір рет');
+  assert.ok(P.updateProfile(T, 'teacher', 'bagdaulet', { name: 'Бағдаулет ағай', bio: 'Информатика' }).ok);
+  // GitHub мен ClassFlow
+  assert.ok(P.setLink(T, 'student', 's1', 'github', 'bad login!').error);
+  assert.ok(P.setLink(T, 'student', 's2', 'github', 'Aruzhan-T').error, 'басқаның GitHub-ы');
+  assert.ok(P.setLink(T, 'student', 's1', 'classflow', 'Aruzhan.T').ok);
+  assert.strictEqual(P.student(T, 's1').classflow, 'aruzhan.t');
+  assert.ok(P.setLink(T, 'student', 's1', 'classflow', '').ok);
+  assert.strictEqual(P.student(T, 's1').classflow, undefined, 'ажырату');
+  assert.ok(P.setLink(T, 'student', 's1', 'x', 'a').error);
+  // Баптаулар
+  assert.strictEqual(P.settingsOf(T, 'student', 's1').privacy, 'club', 'әдепкі');
+  assert.ok(P.setSetting(T, 'student', 's1', 'privacy', 'all').ok);
+  assert.ok(P.setSetting(T, 'student', 's1', 'privacy', 'world').error);
+  assert.ok(P.setSetting(T, 'student', 's1', 'notify.due', false).ok);
+  assert.strictEqual(P.settingsOf(T, 'student', 's1').notify.due, false);
+  assert.strictEqual(P.settingsOf(T, 'student', 's1').notify.tasks, true, 'басқасы өзгермейді');
+  assert.ok(P.setSetting(T, 'student', 's1', 'home', 'o').error, 'оқушыда басты бет баптауы жоқ');
+  assert.ok(P.setSetting(T, 'teacher', 'nurlan', 'home', 'r').error, 'бөтен үйірме');
+  assert.ok(P.setSetting(T, 'teacher', 'bagdaulet', 'home', 'r').ok);
+  assert.ok(P.setSetting(T, 'student', 's1', 'lang', 'ru').error, 'әзірге тек қазақша');
+  // Жетістіктер
+  assert.ok(P.achievementsOf(T, 's1').length >= 2);
+  assert.ok(P.addAchievement(T, 's1', { title: 'OPE-3', result: '5-орын', year: 2026, level: 'республика', clubId: 'r' }).error, 'бөтен үйірме');
+  assert.ok(P.addAchievement(T, 's1', { title: 'OPE-3', result: '5-орын', year: 1999, level: 'республика', clubId: 'o' }).error, 'жыл');
+  assert.ok(P.addAchievement(T, 's1', { title: 'OPE-3', result: '5-орын', year: 2026, level: 'республика', clubId: 'o' }).id);
+  assert.ok(P.achievementsOf(T, 's1').some((a) => a.result === '5-орын'));
+}

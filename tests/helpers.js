@@ -47,6 +47,15 @@ const views = [
   [{ role: 'student', id: 's13' }, '#s', 'ЖИ-мен тексеру'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#club-r', 'Робототехника'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#club-v', 'VibeCoders'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-tasks', 'Маған тексеруге келгендер'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-projects', 'Оқушылардың жобалары'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-comps', 'OPE-3'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-team', 'Жауапты оқушыны өзгерту'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-profile', 'Кіргенде ашылатын бет'],
+  [{ role: 'student', id: 's1' }, '#s-profile', 'Портфолио'],
+  [{ role: 'student', id: 's1' }, '#s-profile', '2-орын'],
+  [{ role: 'resp', id: 's2' }, '#s-profile', 'Профилімді кім көреді'],
+  [{ role: 'student', id: 's1' }, '#s', 'data-act="theme"'],
 ];
 
 function toRows(S) {

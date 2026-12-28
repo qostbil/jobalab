@@ -6,7 +6,7 @@
 
   function seed() {
     return {
-      version: 2,
+      version: 3,
       clubs: [
         { id: 'o', name: 'Информатика олимпиадасы', short: 'Олимпиада', color: '#2f5bff', room: '214-кабинет',
           topics: ['Графтар', 'ДП', 'Жолдар', 'Бинарлық іздеу', 'Математика', 'Ашкөз', 'Ағаштар'] },
@@ -80,6 +80,15 @@
         { studentId: 's12', title: 'Лицей сайты', url: 'https://akbota-n.github.io/lyceum-site' },
         { studentId: 's13', title: 'Лицей сайты (жұмыс үстінде)', url: 'https://bekzat-u.github.io/lyceum' },
       ],
+      // Портфолиодағы жетістіктер (демо: аттар мен нәтижелер үлгі ғана)
+      achievements: [
+        { id: 'a1', studentId: 's1', clubId: 'o', title: 'Облыстық олимпиада', result: '2-орын', year: 2026, level: 'облыс' },
+        { id: 'a2', studentId: 's1', clubId: 'o', title: 'Қалалық олимпиада', result: '1-орын', year: 2025, level: 'қала' },
+        { id: 'a3', studentId: 's1', clubId: 'v', title: 'Мектепішілік веб-жоба байқауы', result: 'Үздік дизайн', year: 2026, level: 'мектеп' },
+        { id: 'a4', studentId: 's9', clubId: 'r', title: 'FLL аймақтық кезең', result: '3-орын', year: 2026, level: 'аймақ' },
+        { id: 'a5', studentId: 's12', clubId: 'v', title: 'Мектепішілік веб-жоба байқауы', result: '1-орын', year: 2026, level: 'мектеп' },
+      ],
+      settings: {},
       aiChecks: [],
       // marks: p = келді, l = кешікті, a = жоқ
       attendance: [

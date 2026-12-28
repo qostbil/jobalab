@@ -293,6 +293,75 @@
     return { id };
   }
 
+  // --- профиль, байланыстар, баптаулар (демо) ---
+  const personOf = (S, role, id) => (role === 'teacher' ? teacher(S, id) : student(S, id));
+  const LINKS = { github: /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/, classflow: /^[a-z0-9][a-z0-9._-]{2,29}$/ };
+  function updateProfile(S, role, id, { name, bio, skills, color }) {
+    const p = personOf(S, role, id);
+    if (!p) return { error: 'Аккаунт табылмады' };
+    name = String(name ?? p.name).trim(); bio = String(bio ?? '').trim();
+    const list = [...new Set(String(skills ?? '').split(',').map((x) => x.trim()).filter(Boolean))];
+    if (name.length < 2 || name.length > 80) return { error: 'Аты-жөні 2–80 таңба болсын' };
+    if (bio.length > 300) return { error: 'Өзіңіз туралы мәтін 300 таңбадан аспасын' };
+    if (list.length > 10 || list.some((x) => x.length > 30)) return { error: 'Дағдылар: 10-ға дейін, әрқайсысы 30 таңбаға дейін' };
+    if (color && !/^#[0-9a-f]{6}$/i.test(color)) return { error: 'Түс дұрыс емес' };
+    Object.assign(p, { name, bio, skills: list });
+    if (color) p.color = color;
+    return { ok: true };
+  }
+  // GitHub немесе ClassFlow логинін байланыстырады; бос логин байланысты үзеді.
+  function setLink(S, role, id, kind, login) {
+    const p = personOf(S, role, id), re = LINKS[kind];
+    if (!p || !re) return { error: 'Белгісіз байланыс' };
+    login = String(login || '').trim();
+    if (!login) { delete p[kind]; return { ok: true }; }
+    if (kind === 'classflow') login = login.toLowerCase();
+    if (!re.test(login)) return { error: kind === 'github' ? 'GitHub логині: әріп, сан және сызықша' : 'ClassFlow логині 3–30 таңба: латын әрпі, сан, нүкте, сызықша' };
+    const taken = [...S.students, ...S.teachers].some((x) => x !== p && String(x[kind] || '').toLowerCase() === login.toLowerCase());
+    if (taken) return { error: 'Бұл аккаунт басқа адамға байланған' };
+    p[kind] = login;
+    return { ok: true };
+  }
+  const DEFAULT_SETTINGS = { notify: { tasks: true, due: true, results: true, reviews: true, attendance: true }, privacy: 'club', lang: 'kk', home: 'all' };
+  const settingKey = (role, id) => (role === 'teacher' ? 't:' : 's:') + id;
+  function settingsOf(S, role, id) {
+    const s = (S.settings || {})[settingKey(role, id)] || {};
+    return { ...DEFAULT_SETTINGS, ...s, notify: { ...DEFAULT_SETTINGS.notify, ...(s.notify || {}) } };
+  }
+  function setSetting(S, role, id, name, value) {
+    const cur = settingsOf(S, role, id);
+    if (name.startsWith('notify.')) {
+      const k = name.slice(7);
+      if (!(k in DEFAULT_SETTINGS.notify)) return { error: 'Белгісіз хабарландыру' };
+      cur.notify[k] = !!value;
+    } else if (name === 'privacy') {
+      if (!['teacher', 'club', 'all'].includes(value)) return { error: 'Белгісіз мән' };
+      cur.privacy = value;
+    } else if (name === 'lang') {
+      if (value !== 'kk') return { error: 'Әзірге тек қазақ тілі' };
+      cur.lang = value;
+    } else if (name === 'home') {
+      if (role !== 'teacher' || (value !== 'all' && !(teacher(S, id)?.clubIds || []).includes(value))) return { error: 'Бұл үйірме сізге қатысты емес' };
+      cur.home = value;
+    } else return { error: 'Белгісіз баптау' };
+    S.settings = S.settings || {};
+    S.settings[settingKey(role, id)] = cur;
+    return { ok: true };
+  }
+  function addAchievement(S, sid, { title, result, year, level, clubId }) {
+    title = String(title || '').trim(); result = String(result || '').trim(); year = Number(year);
+    if (title.length < 2 || title.length > 80) return { error: 'Жарыстың атауын жазыңыз' };
+    if (!result || result.length > 40) return { error: 'Нәтижені жазыңыз, мысалы, 2-орын' };
+    if (!Number.isInteger(year) || year < 2015 || year > new Date().getFullYear() + 1) return { error: 'Жылы дұрыс емес' };
+    if (!['мектеп', 'қала', 'облыс', 'аймақ', 'республика', 'халықаралық'].includes(level)) return { error: 'Деңгейі дұрыс емес' };
+    if (!clubIdsOf(S, sid).includes(clubId)) return { error: 'Сіз бұл үйірмеде жоқсыз' };
+    S.achievements = S.achievements || [];
+    const a = { id: 'a' + (S.achievements.length + 1) + '-' + sid, studentId: sid, clubId, title, result, year, level };
+    S.achievements.push(a);
+    return { id: a.id };
+  }
+  const achievementsOf = (S, sid) => (S.achievements || []).filter((a) => a.studentId === sid).sort((a, b) => b.year - a.year);
+
   const API = {
     today, isoLocal, daysFrom, club, team, student, teacher, teamsOf, clubIdsOf, responsibleTeams,
     competitionsFor, attendanceStats, teamAttendancePct, solvesOf, totalSolved, level, nextSession,
@@ -300,6 +369,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
+    updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement,
   };
   root.PBL = API;
   if (typeof module !== 'undefined') module.exports = API;
