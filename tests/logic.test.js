@@ -76,3 +76,34 @@ assert.strictEqual(P.aiCheck(S, 's3', VC_LEVELS[0].criteria), null);
 assert.strictEqual(S.levelWork.s3.ai.scores.length, 4);
 P.checkTask(S, 'L1', 's3', 18, 'жарайсың');
 assert.strictEqual(P.levelOf(S, 's3'), 2);
+
+// Тіркелу мен демо кіру
+{
+  const T = seed();
+  assert.strictEqual(P.findByLogin(T, 'Aruzhan-T').id, 's1', 'GitHub логині демо логин ретінде');
+  assert.strictEqual(P.findByLogin(T, 's2').id, 's2');
+  assert.strictEqual(P.findByGithub(T, 'akbota-n').id, 's12');
+  assert.strictEqual(P.findByGithub(T, 'жоқ'), null);
+  assert.ok(P.registerStudent(T, { name: 'А', cls: '8A', login: 'abc' }).error);
+  assert.ok(P.registerStudent(T, { name: 'Жаңа Оқушы', cls: '12A', login: 'abc' }).error);
+  assert.ok(P.registerStudent(T, { name: 'Жаңа Оқушы', cls: '8A', login: 'Ә!' }).error);
+  assert.ok(P.registerStudent(T, { name: 'Жаңа Оқушы', cls: '8A', login: 'aruzhan-t' }).error, 'бос емес логин');
+  const r = P.registerStudent(T, { name: 'Жаңа Оқушы', cls: '10b', login: 'Jana.Oqushy' });
+  assert.ok(r.id && !r.error);
+  const st = P.student(T, r.id);
+  assert.deepStrictEqual([st.cls, st.grade, st.login], ['10B', 10, 'jana.oqushy']);
+  assert.strictEqual(P.findByLogin(T, 'jana.oqushy').id, r.id);
+  assert.deepStrictEqual(P.teamsOf(T, r.id), []);
+}
+
+// Жобаларым: жеке және командалық жобалар
+{
+  const T = seed();
+  assert.deepStrictEqual(P.projectsFor(T, 's1').map((x) => x.title), ['Лицей сайты']);
+  assert.ok(P.addProject(T, 's1', { title: '', url: 'https://a.b' }).error);
+  assert.ok(P.addProject(T, 's1', { title: 'X', url: 'http://a.b' }).error, 'тек https');
+  assert.ok(P.addProject(T, 's1', { title: 'X', url: 'https://a.b', teamId: 'fll' }).error, 'бөтен команда');
+  assert.ok(P.addProject(T, 's12', { title: 'Мәзір', url: 'https://k24.github.io/menu', teamId: 'k24' }).id);
+  assert.ok(P.projectsFor(T, 's1').some((x) => x.title === 'Мәзір'), 'командалас жобасы да көрінеді');
+  assert.ok(!P.projectsFor(T, 's9').some((x) => x.title === 'Мәзір'));
+}

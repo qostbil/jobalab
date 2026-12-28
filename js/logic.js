@@ -257,13 +257,49 @@
   function remind(S, taskId, sid, by) { S.reminders.push({ taskId, studentId: sid, by, date: today() }); }
   const remindersFor = (S, sid) => S.reminders.filter((r) => r.studentId === sid);
 
+  // --- жобаларым: оқушының өз жобалары мен командасының жобалары ---
+  // Алғашқы жұмыстар (firstWorks) да жоба ретінде көрінеді.
+  function projectsFor(S, sid) {
+    const teams = teamsOf(S, sid).map((t) => t.id);
+    const own = (S.firstWorks || []).filter((f) => f.studentId === sid).map((f, i) => ({ id: 'fw' + i, ownerId: sid, teamId: null, title: f.title, url: f.url }));
+    return [...own, ...(S.projects || []).filter((x) => x.ownerId === sid || (x.teamId && teams.includes(x.teamId)))];
+  }
+  function addProject(S, sid, { title, url, teamId }) {
+    title = String(title || '').trim(); url = String(url || '').trim();
+    if (!title) return { error: 'Жобаның атауын жазыңыз' };
+    if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(url)) return { error: 'Сілтеме https:// деп басталсын' };
+    if (teamId && !teamsOf(S, sid).some((t) => t.id === teamId)) return { error: 'Сіз бұл командада жоқсыз' };
+    S.projects = S.projects || [];
+    const p = { id: 'p' + (S.projects.length + 1), ownerId: sid, teamId: teamId || null, title, url };
+    S.projects.push(p);
+    return { id: p.id };
+  }
+
+  // --- кіру мен тіркелу (демо) ---
+  // Демо оқушының логині: өз логині, болмаса GitHub логині, болмаса id.
+  const loginOf = (st) => st.login || st.github || st.id;
+  const findByLogin = (S, login) => S.students.find((st) => loginOf(st).toLowerCase() === String(login || '').trim().toLowerCase()) || null;
+  const findByGithub = (S, gh) => S.students.find((st) => st.github && st.github.toLowerCase() === String(gh || '').trim().toLowerCase()) || null;
+  // Жаңа оқушыны тіркейді. Қате болса { error }, болмаса { id }.
+  function registerStudent(S, { name, cls, login }) {
+    name = String(name || '').trim(); cls = String(cls || '').trim().toUpperCase(); login = String(login || '').trim().toLowerCase();
+    if (name.length < 2) return { error: 'Аты-жөніңізді жазыңыз' };
+    const m = /^(7|8|9|10|11)([ABC])$/.exec(cls);
+    if (!m) return { error: 'Сынып 7A–11C түрінде болсын' };
+    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(login)) return { error: 'Логин 3–30 таңба: латын әрпі, сан, нүкте, сызықша' };
+    if (findByLogin(S, login)) return { error: 'Бұл логин бос емес' };
+    const id = 'u' + (S.students.length + 1) + '-' + login;
+    S.students.push({ id, login, name, cls, grade: Number(m[1]) });
+    return { id };
+  }
+
   const API = {
     today, isoLocal, daysFrom, club, team, student, teacher, teamsOf, clubIdsOf, responsibleTeams,
     competitionsFor, attendanceStats, teamAttendancePct, solvesOf, totalSolved, level, nextSession,
     tasksFor, subOf, taskState, missing, reviewQueue, respQueue, subFor, gradeGap, approvePR, canMerge, mergePR, respGrade,
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
-    addTask, addCompetition, setResponsible, remind, remindersFor,
+    addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
   };
   root.PBL = API;
   if (typeof module !== 'undefined') module.exports = API;

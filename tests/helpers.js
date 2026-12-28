@@ -27,6 +27,8 @@ const views = [
   [{ role: 'student', id: 's4' }, '#s-tasks', 'Жіберу'],
   [{ role: 'student', id: 's9' }, '#s', 'Сабаққа қатысу'],
   [{ role: 'student', id: 's1' }, '#s-comps', 'OPE-3'],
+  [{ role: 'student', id: 's1' }, '#s-projects', 'Жобаларым'],
+  [{ role: 'resp', id: 's2' }, '#s', 'Жауапты оқушы бөлімі'],
   [{ role: 'student', id: 's1' }, '#s-team', 'жауапты оқушы'],
   [{ role: 'resp', id: 's2' }, '#r', 'Мұғалімге жіберу'],
   [{ role: 'resp', id: 's2' }, '#r-team', 'Еске салу'],
