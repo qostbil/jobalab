@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PBL брендинг нұсқалары</title>
+<meta name="claude:search" content="PBL платформасының брендинг нұсқалары: төрт логотип, атауының шрифті және жасөспірімдерге арналған қарапайым геометриялық маскот, әрқайсысы бірнеше көңіл-күймен. Ақ фондағы карталар, әр нұсқаның өз түсі. Логотип таңдау беті, бренд-бук жобасы.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=Space+Grotesk:wght@700&family=Manrope:wght@800&family=Sora:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f7fc,#0d1020);--card:light-dark(#fff,#171a2e);--ink:light-dark(#0f172a,#eef1fb);--mu:light-dark(#64748b,#9aa3bd);--li:light-dark(#e8ecf4,#262a44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:40px 20px 8px}
+h1{font:700 clamp(30px,4.5vw,46px)/1.05 Unbounded,Inter,sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+header p{color:var(--mu);max-width:68ch;margin:0}
+main{max-width:1240px;margin:0 auto;padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr));gap:20px}
+.opt{background:var(--card);border:1px solid var(--li);border-radius:22px;overflow:hidden}
+.top{padding:28px;display:flex;align-items:center;gap:18px;color:#fff;flex-wrap:wrap}
+.top svg.mark{width:72px;height:72px;flex:none}
+.word{font-size:44px;line-height:1;letter-spacing:-.02em}
+.top small{display:block;opacity:.85;font:500 14px Inter,sans-serif;margin-top:6px}
+.body{padding:22px 24px 26px;display:grid;gap:16px}
+.body h3{margin:0;font-size:18px}
+.body p{margin:0;color:var(--mu)}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.face{display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mu)}
+.face svg{width:76px;height:76px}
+.icons{display:flex;gap:10px;align-items:end}
+.icons span{display:grid;place-items:center;border-radius:10px;background:var(--bg);padding:6px}
+.sw{display:flex;gap:8px}.sw i{width:28px;height:28px;border-radius:8px;display:block;border:1px solid var(--li)}
+.tag{font-size:13px;color:var(--mu)}
+footer{max-width:1240px;margin:0 auto;padding:8px 20px 40px;color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>PBL брендинг нұсқалары</h1>
+  <p>Төрт нұсқа: әрқайсысында логотип, атауының шрифті және жасөспірімдерге арналған шағын маскот төрт көңіл-күйде. Бәрі қарапайым геометриялық пішін, бір-екі түс, кішкентай белгіше ретінде де оқылады. Біреуін таңдасаңыз, сайтқа сонда ғана қосамын.</p>
+</header>
+<main id="opts"></main>
+<footer>Нұсқалар PBL үшін жаңадан сызылды, басқа брендтердің белгісі емес.</footer>
+<script>
+{
+  // Көңіл-күй: көз бен ауыз (кез келген маскоттың бетіне салынады).
+  const FACES = {
+    'қуанышты': (c) => `<circle cx="-7" cy="-2" r="2.6" fill="${c}"/><circle cx="7" cy="-2" r="2.6" fill="${c}"/><path d="M-7 6q7 6 14 0" stroke="${c}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    'ойланып тұр': (c) => `<path d="M-10-3h6M4-3h6" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/><path d="M-4 8h8" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`,
+    'таң қалды': (c) => `<circle cx="-7" cy="-3" r="3.4" fill="none" stroke="${c}" stroke-width="2.4"/><circle cx="7" cy="-3" r="3.4" fill="none" stroke="${c}" stroke-width="2.4"/><circle cx="0" cy="8" r="3" fill="${c}"/>`,
+    'жұмыста': (c) => `<path d="M-10-1l5-3M10-1l-5-3" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/><circle cx="-7" cy="2" r="2.2" fill="${c}"/><circle cx="7" cy="2" r="2.2" fill="${c}"/><path d="M-5 9h10" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`,
+  };
+  const OPTS = [
+    { name: 'Блок', font: 'Unbounded', fw: 700, a: '#3b5bfd', b: '#c6f24e', ink: '#0f172a',
+      idea: 'Жоба кірпіш-кірпішпен құралады: үш блок бір-біріне сүйеніп тұр. Маскот «Кубик» — бір блок, көзі мен ауызы бар.',
+      mark: (a, b) => `<rect x="6" y="34" width="26" height="26" rx="6" fill="#fff"/><rect x="36" y="34" width="26" height="26" rx="6" fill="${b}"/><rect x="21" y="6" width="26" height="26" rx="6" fill="#fff" opacity=".85"/>`,
+      body: (a, b) => `<rect x="-24" y="-24" width="48" height="48" rx="12" fill="${a}"/><rect x="-24" y="-30" width="48" height="10" rx="5" fill="${b}"/>` },
+    { name: 'Ұшқын', font: 'Space Grotesk', fw: 700, a: '#ff7a1a', b: '#1d1b3a', ink: '#1d1b3a',
+      idea: 'Идеяның ұшқыны: төрт қырлы жұлдыз, ортасы бос. Маскот «Ұшқын» — дөңгелек жарық, басында кішкентай ұшқын.',
+      mark: (a, b) => `<path d="M34 4c3 18 12 27 30 30-18 3-27 12-30 30-3-18-12-27-30-30 18-3 27-12 30-30z" fill="#fff"/><circle cx="34" cy="34" r="7" fill="${a}"/>`,
+      body: (a, b) => `<circle r="25" fill="${a}"/><path d="M0-42c1 7 4 10 11 11-7 1-10 4-11 11-1-7-4-10-11-11 7-1 10-4 11-11z" fill="${a}"/>` },
+    { name: 'Шаңырақ', font: 'Manrope', fw: 800, a: '#0fb5a6', b: '#ffd166', ink: '#0b3b3a',
+      idea: 'Шаңырақ — бір шаңырақ астындағы команда: шеңбер мен айқасқан сызықтар. Маскот «Шаңыр» — дөңгелек дос, басы шаңырақ.',
+      mark: (a, b) => `<circle cx="34" cy="34" r="26" fill="none" stroke="#fff" stroke-width="7"/><path d="M14 22l40 24M14 46l40-24M34 8v52" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="34" cy="34" r="8" fill="${b}"/>`,
+      body: (a, b) => `<circle r="26" fill="${a}"/><path d="M-20-16a26 26 0 0 1 40 0" stroke="${b}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-10-24v-8M10-24v-8M0-26v-9" stroke="${b}" stroke-width="4" stroke-linecap="round"/>` },
+    { name: 'Курсор', font: 'Sora', fw: 700, a: '#111827', b: '#3ee6a0', ink: '#111827',
+      idea: 'Код жазудың белгісі: жыпылықтаған курсор мен жақша. Маскот «Бит» — шаршы экран, басында антенна.',
+      mark: (a, b) => `<path d="M24 16L8 34l16 18" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="34" y="16" width="9" height="36" rx="3" fill="${b}"/><path d="M50 52h12" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`,
+      body: (a, b) => `<rect x="-26" y="-22" width="52" height="44" rx="10" fill="${a}"/><rect x="-20" y="-16" width="40" height="32" rx="6" fill="${b}"/><path d="M0-22v-10" stroke="${a}" stroke-width="4" stroke-linecap="round"/><circle cx="0" cy="-35" r="4" fill="${b}"/>` },
+  ];
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mascot = (o, exp) => `<svg viewBox="-40 -48 80 84" role="img" aria-label="${esc(o.name)} маскоты, ${esc(exp)}"><g>${o.body(o.a, o.b)}</g><g transform="translate(0 ${o.name === 'Курсор' ? 0 : 2})">${FACES[exp](o.name === 'Курсор' ? o.a : o.name === 'Блок' ? '#fff' : o.ink)}</g></svg>`;
+  const icon = (o, s) => `<span><svg width="${s}" height="${s}" viewBox="0 0 68 68" aria-hidden="true"><rect width="68" height="68" rx="16" fill="${o.a}"/>${o.mark(o.a, o.b)}</svg></span>`;
+  document.getElementById('opts').innerHTML = OPTS.map((o, i) => `<section class="opt" aria-label="${i + 1}-нұсқа: ${esc(o.name)}">
+    <div class="top" style="background:${o.a}"><svg class="mark" viewBox="0 0 68 68" aria-hidden="true">${o.mark(o.a, o.b)}</svg>
+      <div><div class="word" style="font-family:'${o.font}',sans-serif;font-weight:${o.fw}">PBL</div><small>${i + 1}-нұсқа · «${esc(o.name)}» · шрифт: ${esc(o.font)}</small></div></div>
+    <div class="body"><h3>Идеясы</h3><p>${esc(o.idea)}</p>
+      <h3>Маскот</h3><div class="row">${Object.keys(FACES).map((e) => `<div class="face">${mascot(o, e)}<span>${esc(e)}</span></div>`).join('')}</div>
+      <h3>Кішкентай белгіше және түстер</h3><div class="row"><div class="icons">${icon(o, 48)}${icon(o, 32)}${icon(o, 20)}</div><div class="sw"><i style="background:${o.a}"></i><i style="background:${o.b}"></i></div><span class="tag">${o.a} · ${o.b}</span></div></div></section>`).join('');
+}
+</script>
+</body>
+</html>
