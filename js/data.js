@@ -6,7 +6,7 @@
 
   function seed() {
     return {
-      version: 3,
+      version: 4,
       clubs: [
         { id: 'o', name: 'Информатика олимпиадасы', short: 'Олимпиада', color: '#2f5bff', room: '214-кабинет',
           topics: ['Графтар', 'ДП', 'Жолдар', 'Бинарлық іздеу', 'Математика', 'Ашкөз', 'Ағаштар'] },
@@ -28,7 +28,7 @@
         { id: 'nurlan', name: 'Нұрлан ағай', clubIds: ['o'] },
       ],
       students: [
-        { id: 's1', github: 'aruzhan-t', solvedBefore: 200, name: 'Аружан Т.', cls: '8B', grade: 8 },
+        { id: 's1', github: 'aruzhan-t', ghAccess: { org: 'write', own: 'read' }, solvedBefore: 200, name: 'Аружан Т.', cls: '8B', grade: 8 },
         { id: 's2', solvedBefore: 170, name: 'Әлихан Б.', cls: '8A', grade: 8 },
         { id: 's3', solvedBefore: 95, name: 'Дана С.', cls: '8B', grade: 8 },
         { id: 's4', solvedBefore: 70, name: 'Ерасыл М.', cls: '8C', grade: 8 },
@@ -75,6 +75,11 @@
         s13: { url: 'https://bekzat-u.github.io/lyceum', prompt: 'Лицейге арналған үш бөлімді сайт жаса: біз туралы, үйірмелер, байланыс.', status: 'submitted', at: iso(-2) },
       },
       // Оқушылардың алғашқы жұмыстары (1-деңгей), сайтта сілтемесімен көрінеді
+      // Галереяға ашық демо жобалар
+      projects: [
+        { id: 'p1', ownerId: 's9', teamId: 'fll', clubId: 'r', title: 'Робот жолының симуляторы', desc: 'FLL жарысына дайындалу үшін робот жолын экранда тексереміз', url: '', visibility: 'public', memberIds: ['s9', 's10', 's11'], repo: 'org' },
+        { id: 'p2', ownerId: 's13', teamId: null, clubId: 'v', title: 'Сынып кестесі', desc: 'Сабақ кестесін телефонда ыңғайлы көрсететін бет', url: '', visibility: 'public', memberIds: ['s13'], repo: 'own' },
+      ],
       firstWorks: [
         { studentId: 's1', title: 'Лицей сайты', url: 'https://aruzhan-t.github.io/lyceum' },
         { studentId: 's12', title: 'Лицей сайты', url: 'https://akbota-n.github.io/lyceum-site' },

@@ -264,16 +264,38 @@
     const own = (S.firstWorks || []).filter((f) => f.studentId === sid).map((f, i) => ({ id: 'fw' + i, ownerId: sid, teamId: null, title: f.title, url: f.url }));
     return [...own, ...(S.projects || []).filter((x) => x.ownerId === sid || (x.teamId && teams.includes(x.teamId)))];
   }
-  function addProject(S, sid, { title, url, teamId }) {
-    title = String(title || '').trim(); url = String(url || '').trim();
+  // Жоба жасау баптаулары (ұсыныс): атауы мен сипаттамасы, үйірме, кімге көрінеді, команда мүшелері, репо қайда ашылады
+  const VISIBILITY = ['team', 'lyceum', 'public'];
+  function addProject(S, sid, { title, desc, url, teamId, clubId, visibility, memberIds, repo }) {
+    title = String(title || '').trim(); url = String(url || '').trim(); desc = String(desc || '').trim();
     if (!title) return { error: 'Жобаның атауын жазыңыз' };
-    if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(url)) return { error: 'Сілтеме https:// деп басталсын' };
-    if (teamId && !teamsOf(S, sid).some((t) => t.id === teamId)) return { error: 'Сіз бұл командада жоқсыз' };
+    if (title.length > 80) return { error: 'Атауы 80 таңбадан аспасын' };
+    if (desc.length > 200) return { error: 'Сипаттамасы 200 таңбадан аспасын' };
+    if (url && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(url)) return { error: 'Сілтеме https:// деп басталсын' };
+    const tm = teamId ? teamsOf(S, sid).find((t) => t.id === teamId) : null;
+    if (teamId && !tm) return { error: 'Сіз бұл командада жоқсыз' };
+    const clubs = clubIdsOf(S, sid);
+    clubId = clubId || tm?.clubId || clubs[0] || null;
+    if (clubId && !clubs.includes(clubId)) return { error: 'Бұл үйірмеде жоқсыз' };
+    visibility = visibility || (tm ? 'team' : 'lyceum');
+    if (!VISIBILITY.includes(visibility)) return { error: 'Көріну түрі белгісіз' };
+    if (visibility === 'team' && !tm) return { error: '«Команда» түрі тек командалық жобаға' };
+    let members = [sid];
+    if (tm) {
+      const want = (memberIds && memberIds.length ? memberIds : tm.memberIds).filter((m) => tm.memberIds.includes(m));
+      members = [...new Set([sid, ...want])];
+    }
+    repo = repo || 'org';
+    if (!['org', 'own'].includes(repo)) return { error: 'Репо орны белгісіз' };
     S.projects = S.projects || [];
-    const p = { id: 'p' + (S.projects.length + 1), ownerId: sid, teamId: teamId || null, title, url };
+    const p = { id: 'p' + (S.projects.length + 1), ownerId: sid, teamId: tm ? tm.id : null, clubId, title, desc, url, visibility, memberIds: members, repo };
     S.projects.push(p);
     return { id: p.id };
   }
+  // Жобалар бөлімінің үш қойындысы
+  const projectsMine = (S, sid) => projectsFor(S, sid).filter((x) => !x.teamId && x.ownerId === sid);
+  const projectsTeam = (S, sid) => projectsFor(S, sid).filter((x) => x.teamId);
+  const gallery = (S) => (S.projects || []).filter((x) => x.visibility === 'public');
 
   // --- кіру мен тіркелу (демо) ---
   // Демо оқушының логині: өз логині, болмаса GitHub логині, болмаса id.
@@ -314,7 +336,7 @@
     const p = personOf(S, role, id), re = LINKS[kind];
     if (!p || !re) return { error: 'Белгісіз байланыс' };
     login = String(login || '').trim();
-    if (!login) { delete p[kind]; return { ok: true }; }
+    if (!login) { delete p[kind]; if (kind === 'github') delete p.ghAccess; return { ok: true }; }
     if (kind === 'classflow') login = login.toLowerCase();
     if (!re.test(login)) return { error: kind === 'github' ? 'GitHub логині: әріп, сан және сызықша' : 'ClassFlow логині 3–30 таңба: латын әрпі, сан, нүкте, сызықша' };
     const taken = [...S.students, ...S.teachers].some((x) => x !== p && String(x[kind] || '').toLowerCase() === login.toLowerCase());
@@ -322,7 +344,26 @@
     p[kind] = login;
     return { ok: true };
   }
-  const DEFAULT_SETTINGS = { notify: { tasks: true, due: true, results: true, reviews: true, attendance: true }, privacy: 'club', lang: 'kk', home: 'all' };
+  // GitHub рұқсаттары: оқу мен жазу бөлек (GitHub App, fine-grained рұқсаттар). Екі орын: qostbil ұйымы және оқушының өз реполары.
+  const GH_LEVELS = ['none', 'read', 'write'];
+  const GH_PERMS = { read: ['Contents: Read', 'Metadata: Read'], write: ['Contents: Read and write', 'Pull requests: Read and write', 'Metadata: Read'] };
+  // Нақты GitHub App сұрайтын рұқсаттар тізімі (кіру бетінде көрсетіледі)
+  function githubPermissions(access) {
+    const a = access || {};
+    return [['org', 'qostbil ұйымының реполары'], ['own', 'Өз репозиторийлерімнің бәрі']]
+      .filter(([k]) => a[k] === 'read' || a[k] === 'write').map(([k, where]) => ({ where, level: a[k], perms: GH_PERMS[a[k]] }));
+  }
+  function setGithubAccess(S, role, id, access) {
+    const p = personOf(S, role, id);
+    if (!p) return { error: 'Адам табылмады' };
+    if (!p.github) return { error: 'Алдымен GitHub-ты байланыстырыңыз' };
+    const org = access?.org, own = access?.own;
+    if (!GH_LEVELS.includes(org) || !GH_LEVELS.includes(own)) return { error: 'Рұқсат түрі белгісіз' };
+    if (org === 'none' && own === 'none') return { error: 'Кемінде бір рұқсат таңдаңыз' };
+    p.ghAccess = { org, own };
+    return { ok: true };
+  }
+  const DEFAULT_SETTINGS = { notify: { tasks: true, due: true, results: true, reviews: true, attendance: true }, privacy: 'club', lang: 'kk' };
   const settingKey = (role, id) => (role === 'teacher' ? 't:' : 's:') + id;
   function settingsOf(S, role, id) {
     const s = (S.settings || {})[settingKey(role, id)] || {};
@@ -340,9 +381,6 @@
     } else if (name === 'lang') {
       if (value !== 'kk') return { error: 'Әзірге тек қазақ тілі' };
       cur.lang = value;
-    } else if (name === 'home') {
-      if (role !== 'teacher' || (value !== 'all' && !(teacher(S, id)?.clubIds || []).includes(value))) return { error: 'Бұл үйірме сізге қатысты емес' };
-      cur.home = value;
     } else return { error: 'Белгісіз баптау' };
     S.settings = S.settings || {};
     S.settings[settingKey(role, id)] = cur;
@@ -369,7 +407,8 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement,
+    projectsMine, projectsTeam, gallery,
+    updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;
   if (typeof module !== 'undefined') module.exports = API;

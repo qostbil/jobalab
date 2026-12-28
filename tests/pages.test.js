@@ -21,3 +21,10 @@ const nf = boot({ role: 'student', id: 's1' }, '#xyz');
 assert.ok(nf.html.includes('Бұл бет табылмады') && nf.html.includes('data-act="retry"') && nf.html.includes('mascot/thinking.webp') && !nf.html.includes('on-btn'), '404 беті');
 assert.ok(boot({ role: 'resp', id: 's2' }, '#s-profile').html.includes('mascot/sleeping.webp'), 'бос тізімде ұйықтап жатқан капибара');
 assert.ok(boot(null, '#login').html.includes('mascot/login.webp'), 'кіру бетінде маскот');
+// Жобалардың үш қойындысы, GitHub рұқсаттары, баптаулар
+assert.ok(boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html.includes('Робот жолының симуляторы'), 'галерея');
+assert.ok(!boot({ role: 'student', id: 's1' }, '#s-projects').html.includes('Робот жолының симуляторы'), 'менің жобамда бөтен жоба жоқ');
+const prof = boot({ role: 'student', id: 's1' }, '#s-profile').html;
+assert.ok(prof.includes('qostbil: оқу және жазу · өз реполарым: тек оқу') && prof.includes('data-act="ghaccess"'), 'GitHub рұқсаттары профильде');
+assert.ok(prof.includes('English · кейін') && prof.includes('Русский · кейін'), 'тілдер');
+assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html.includes('sethome'), 'ашылатын бет баптауы алынды');

@@ -106,6 +106,19 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
   assert.ok(P.addProject(T, 's12', { title: 'Мәзір', url: 'https://k24.github.io/menu', teamId: 'k24' }).id);
   assert.ok(P.projectsFor(T, 's1').some((x) => x.title === 'Мәзір'), 'командалас жобасы да көрінеді');
   assert.ok(!P.projectsFor(T, 's9').some((x) => x.title === 'Мәзір'));
+  // Жоба жасау баптаулары мен үш қойынды
+  assert.ok(P.addProject(T, 's1', { title: 'Бот', clubId: 'r' }).error, 'бөтен үйірме');
+  assert.ok(P.addProject(T, 's1', { title: 'Бот', visibility: 'team' }).error, 'жеке жобада «команда» түрі жоқ');
+  assert.ok(P.addProject(T, 's1', { title: 'Бот', repo: 'gitlab' }).error);
+  assert.ok(P.addProject(T, 's1', { title: 'Бот', desc: 'x'.repeat(201) }).error);
+  const pb = P.addProject(T, 's1', { title: 'Бот', desc: 'Telegram бот', clubId: 'o', visibility: 'public', repo: 'own' });
+  assert.ok(pb.id, 'сілтемесіз де қосылады');
+  assert.ok(P.projectsMine(T, 's1').some((x) => x.title === 'Бот') && P.gallery(T).some((x) => x.title === 'Бот'));
+  const pt = P.addProject(T, 's1', { title: 'Ойын', teamId: 'k24', memberIds: ['s12', 's9'] });
+  const ptp = T.projects.find((x) => x.id === pt.id);
+  assert.deepStrictEqual([ptp.clubId, ptp.visibility, ptp.memberIds], ['v', 'team', ['s1', 's12']], 'команданың үйірмесі, бөтен мүше алынбайды');
+  assert.ok(P.projectsTeam(T, 's1').some((x) => x.title === 'Ойын') && !P.projectsMine(T, 's1').some((x) => x.title === 'Ойын'));
+  assert.ok(!P.gallery(T).some((x) => x.title === 'Ойын'), 'команда жобасы галереяда жоқ');
 }
 
 // Профиль, байланыстар, баптаулар, портфолио
@@ -132,9 +145,17 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
   assert.ok(P.setSetting(T, 'student', 's1', 'notify.due', false).ok);
   assert.strictEqual(P.settingsOf(T, 'student', 's1').notify.due, false);
   assert.strictEqual(P.settingsOf(T, 'student', 's1').notify.tasks, true, 'басқасы өзгермейді');
-  assert.ok(P.setSetting(T, 'student', 's1', 'home', 'o').error, 'оқушыда басты бет баптауы жоқ');
-  assert.ok(P.setSetting(T, 'teacher', 'nurlan', 'home', 'r').error, 'бөтен үйірме');
-  assert.ok(P.setSetting(T, 'teacher', 'bagdaulet', 'home', 'r').ok);
+  assert.ok(P.setSetting(T, 'teacher', 'bagdaulet', 'home', 'r').error, 'ашылатын бет баптауы алынды');
+  // GitHub рұқсаттары: оқу мен жазу бөлек
+  assert.ok(P.setGithubAccess(T, 'student', 's5', { org: 'write', own: 'read' }).error, 'GitHub байланыспаған');
+  assert.ok(P.setGithubAccess(T, 'student', 's1', { org: 'none', own: 'none' }).error, 'кемінде бір рұқсат');
+  assert.ok(P.setGithubAccess(T, 'student', 's1', { org: 'admin', own: 'read' }).error, 'белгісіз деңгей');
+  assert.ok(P.setGithubAccess(T, 'student', 's1', { org: 'read', own: 'none' }).ok);
+  assert.deepStrictEqual(P.githubPermissions(P.student(T, 's1').ghAccess).map((x) => [x.level, x.perms[0]]), [['read', 'Contents: Read']], 'тек оқу: жазу рұқсаты жоқ');
+  assert.ok(P.githubPermissions({ org: 'write', own: 'write' }).every((x) => x.perms.includes('Contents: Read and write')));
+  P.setLink(T, 'student', 's1', 'github', '');
+  assert.strictEqual(P.student(T, 's1').ghAccess, undefined, 'ажыратқанда рұқсат та жойылады');
+  P.setLink(T, 'student', 's1', 'github', 'aruzhan-t');
   assert.ok(P.setSetting(T, 'student', 's1', 'lang', 'ru').error, 'әзірге тек қазақша');
   // Жетістіктер
   assert.ok(P.achievementsOf(T, 's1').length >= 2);
