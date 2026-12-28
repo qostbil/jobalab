@@ -97,14 +97,15 @@
     const route = location.hash;
     const on = (h) => route === h || (h.length > 3 && route.startsWith(h + '-'));
     const acc = ACCOUNTS.find((a) => a.role === me.role && a.id === me.id) || { ...me, sub: me.role === 'teacher' ? 'мұғалім' : 'оқушы' };
-    const links = navItems.map(([h, k, t, n]) => `<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${ic(k)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
+    const mark = (k, col) => (col ? `<span class="dot" style="background:${col}"></span>` : ic(k));
+    const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Үйірмелерім</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
     return `<div class="app">
       <header class="top"><a class="logo" href="${home()}"><i>PBL</i>PBL</a><span class="sp"></span>
         <div class="me">${av(accName(acc), Math.max(0, ACCOUNTS.indexOf(acc)))}<div>${esc(accName(acc))}<small>${acc.sub}</small></div></div>
         <button class="out" data-act="logout">Шығу</button></header>
       <nav class="nav" aria-label="Мәзір">${links}${extraNav}</nav>
       <main class="body" id="main">${body}</main>
-      <nav class="tabbar" aria-label="Мәзір">${navItems.slice(0, 5).map(([h, k, t]) => `<a href="${h}" class="${on(h) ? 'on' : ''}">${ic(k)}${t}</a>`).join('')}</nav>
+      <nav class="tabbar" aria-label="Мәзір">${navItems.slice(0, 5).map(([h, k, t, , col]) => `<a href="${h}" class="${on(h) ? 'on' : ''}">${mark(k, col)}${t}</a>`).join('')}</nav>
     </div>`;
   }
 
@@ -133,11 +134,18 @@
     return `<div class="li"><div class="date"><div><b>${cd}</b><br><small>${MON[cm - 1]}</small></div></div><div class="t">${esc(c.title)}<small>${esc(c.place)} · ${P.club(S, c.clubId).short}</small></div>${btn}</div>`;
   };
 
+  // Оқушының аккаунты: PBL-дегі өз аккаунты және оған байланған GitHub (GitHub тек VibeCoders-те сұралады).
+  function acctCard(sid) {
+    const st = P.student(S, sid), vc = P.clubIdsOf(S, sid).includes('v');
+    const gh = st.github ? `<span class="chip ok">GitHub · ${esc(st.github)}</span>` : vc ? '<button class="chip w" data-act="ghlink" style="border:0">GitHub байланыспаған</button>' : '';
+    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · PBL аккаунты</small><div class="acct-ch"><span class="chip b">PBL ✓</span>${gh}</div></div></div>`;
+  }
+
   function studentNav(sid) {
     const open = P.tasksFor(S, sid).filter((t) => ['todo', 'redo', 'late'].includes(P.taskState(S, t, sid))).length;
     const items = [['#s', 'home', 'Басты бет'], ['#s-tasks', 'task', 'Тапсырмалар', open || ''], ['#s-comps', 'cup', 'Жарыстар'], ['#s-team', 'team', 'Командам']];
     const clubs = P.clubIdsOf(S, sid).map((c) => `<a href="#s-team">${`<span class="dot" style="background:${P.club(S, c).color}"></span>`}${P.club(S, c).short}</a>`).join('');
-    return { items, extra: `<h6>Үйірмелерім</h6>${clubs}` };
+    return { items, extra: `<h6>Үйірмелерім</h6>${clubs}${acctCard(sid)}` };
   }
 
   function viewStudentHome(sid) {
@@ -152,7 +160,7 @@
     const prog = S.progress[sid] || {};
     const weak = Object.entries(prog).sort((a, b) => a[1] - b[1])[0];
     return `
-    <div class="hello"><h3>Қайырлы күн, ${esc(st.name.split(' ')[0])}</h3><span class="chip b">${ic('cal')}${esc(nsText)}</span><span class="sp"></span>
+    <div class="hello hero"><div class="hero-t"><span class="k">${esc(st.cls)} · ${clubs.map((c) => P.club(S, c).short).join(', ')}</span><h3>Қайырлы күн, ${esc(st.name.split(' ')[0])}</h3><span class="chip b">${ic('cal')}${esc(nsText)}</span></div><span class="sp"></span>
       ${inOlymp ? `<button class="btn" data-act="solve">${ic('plus')}Шығарған есепті қосу</button>` : ''}</div>
     ${inOlymp ? `<div class="c s4" style="display:flex;gap:16px;align-items:center"><div class="ring" style="background:conic-gradient(var(--b) ${lv.pct}%,var(--b2) 0)"><i>${lv.pct}%</i></div><div><div class="k">Деңгейім</div><div class="big">${lv.name}</div><div class="k">${lv.next ? `${lv.next} деңгейіне ${lv.left} есеп қалды` : 'Ең жоғары деңгей'}</div></div></div>
     <div class="c s4"><div class="k">Осы аптада шығарылды</div><div class="big">${week.reduce((a, b) => a + b, 0)} есеп</div><div class="spark" aria-hidden="true">${week.map((v, j) => `<span class="${j === 6 ? 't' : ''}" style="height:${6 + v * 12}px"></span>`).join('')}</div></div>` : ''}
@@ -216,7 +224,7 @@
 
   // ---------- жауапты оқушы ----------
   function respNav(sid) {
-    return { items: [['#r', 'chk', 'Қатысу'], ['#r-team', 'team', 'Командам'], ['#r-review', 'task', 'Тексеру', P.respQueue(S, sid).length || ''], ['#s', 'home', 'Менің бетім'], ['#s-tasks', 'task', 'Тапсырмалар'], ['#s-comps', 'cup', 'Жарыстар']], extra: '' };
+    return { items: [['#r', 'chk', 'Қатысу'], ['#r-team', 'team', 'Командам'], ['#r-review', 'task', 'Тексеру', P.respQueue(S, sid).length || ''], ['#s', 'home', 'Менің бетім'], ['#s-tasks', 'task', 'Тапсырмалар'], ['#s-comps', 'cup', 'Жарыстар']], extra: acctCard(sid) };
   }
   const respTeam = (sid) => {
     const teams = P.responsibleTeams(S, sid);
@@ -303,8 +311,8 @@
   const myClubs = () => P.teacher(S, me.id).clubIds;
   function teacherNav() {
     const pend = (c) => P.pendingAttendance(S, [c]).length + P.reviewQueue(S, [c]).length;
-    const items = [['#m', 'chart', 'Барлық үйірме', P.reviewQueue(S, myClubs()).length || '']];
-    myClubs().forEach((c) => items.push([`#club-${c}`, c === 'r' ? 'cal' : c === 'v' ? 'task' : 'cup', P.club(S, c).short, pend(c) || '']));
+    const items = [['#m', 'home', 'Басты бет', P.reviewQueue(S, myClubs()).length || '']];
+    myClubs().forEach((c) => items.push([`#club-${c}`, 'team', P.club(S, c).short, pend(c) || '', P.club(S, c).color]));
     return { items, extra: '' };
   }
   const heatColor = (p) => ['#eef1f8', '#c9d5ff', '#7d98ff', '#2f5bff'][p >= 75 ? 3 : p >= 50 ? 2 : p >= 25 ? 1 : 0];
@@ -326,7 +334,7 @@
     const c = P.club(S, cid), teams = clubTeams(cid), studs = clubStudents(cid);
     const pend = P.pendingAttendance(S, [cid]), queue = P.reviewQueue(S, [cid]);
     const tabs = [['overview', 'Шолу'], ['students', 'Оқушылар'], ['tasks', 'Тапсырмалар'], ...(cid === 'v' ? [['levels', 'Деңгейлер']] : []), ['comps', 'Жарыстар'], ['resp', 'Жауапты оқушылар']];
-    const head = `<div class="hello"><span class="club" style="background:${c.color};width:14px;height:14px"></span><h3>${esc(c.name)}</h3><span class="chip b">${teams.length} команда · ${studs.length} оқушы</span><span class="sp"></span>
+    const head = `<div class="hello hero club-hero" style="--cc:${c.color}"><span class="club" style="background:${c.color};width:14px;height:14px"></span><h3>${esc(c.name)}</h3><span class="chip b">${teams.length} команда · ${studs.length} оқушы</span><span class="sp"></span>
       <button class="btn g" data-act="addcomp" data-club="${cid}">${ic('plus')}Жарыс қосу</button>${cid === 'v' ? '<span class="chip">Тапсырмалар GitHub Issues-тен келеді</span>' : `<button class="btn" data-act="addtask" data-club="${cid}">${ic('plus')}Тапсырма беру</button>`}</div>
       <nav class="tabs" aria-label="Үйірме бөлімдері">${tabs.map(([k, t]) => `<a href="#club-${cid}-${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('')}</nav>`;
     const weekSolves = studs.reduce((n, s) => n + P.solvesOf(S, s, 7).length, 0);
@@ -372,10 +380,15 @@
     const al = P.alerts(S, cids), queue = P.reviewQueue(S, cids);
     const resp = S.teams.filter((t) => cids.includes(t.clubId));
     const pend = P.pendingAttendance(S, cids);
-    return `<div class="hello"><h3>${cids.length > 1 ? 'Барлық үйірмелер' : esc(P.club(S, cids[0]).name)}</h3><span class="chip b">${cids.length} үйірме · ${new Set(cids.flatMap(clubStudents)).size} оқушы</span><span class="chip">Апта: ${dmy(P.isoLocal(days[0]))} – ${dmy(P.isoLocal(days[4]))}</span></div>
+    const studs = new Set(cids.flatMap(clubStudents)).size, allTeams = cids.flatMap((c) => clubTeams(c).map((t) => t.id));
+    const ns = P.nextSession(S, allTeams), att = P.teamAttendancePct(S, allTeams);
+    const nsText = ns ? `${ns.at.toDateString() === now.toDateString() ? 'Бүгін' : DAYS[ns.at.getDay()]} ${ns.time} · ${P.club(S, ns.clubId).short} · ${P.club(S, ns.clubId).room}` : 'Сабақ кестесі жоқ';
+    const tile = (k, cls, label, val, sub) => `<div class="c s3 tile ${cls}">${ic(k)}<div><div class="k">${label}</div><div class="big">${val}</div><div class="k">${sub}</div></div></div>`;
+    return `<div class="hello hero"><div class="hero-t"><span class="k">${cids.length > 1 ? 'Барлық үйірмелер' : esc(P.club(S, cids[0]).name)} · апта: ${dmy(P.isoLocal(days[0]))} – ${dmy(P.isoLocal(days[4]))}</span><h3>Қайырлы күн, ${esc(P.teacher(S, me.id).name)}</h3><span class="chip b">${ic('cal')}${esc(nsText)}</span></div><span class="sp"></span><span class="chip">${cids.length} үйірме · ${studs} оқушы</span></div>
     ${pend.map(attBanner).join('')}
-    <div class="c s8"><h4>Маған тексеруге келгендер <span class="k">ең ескісі жоғарыда</span></h4>${queue.map((x) => reviewRow(x, 'teacher')).join('') || empty('Тексеретін жұмыс жоқ')}</div>
-    <div class="c s4"><h4>Назар аудару керек</h4>${al.map((a) => { const col = P.club(S, a.clubId).color; return `<div class="alert"><span class="ai" style="background:color-mix(in srgb,${col} 14%,#fff);color:${col}">${esc(a.icon)}</span><div>${esc(a.text)}<div class="k">${P.club(S, a.clubId).short} · ${esc(a.sub)}</div></div></div>`; }).join('') || empty('Бәрі тәртіпте')}</div>
+    ${tile('task', 'b', 'Тексеру керек', queue.length, 'жіберілген жұмыс')}${tile('chk', 'w', 'Растауды күтеді', pend.length, 'қатысу белгісі')}${tile('users', 'g', 'Оқушылар', studs, `${allTeams.length} команда`)}${tile('chart', 'ok', 'Қатысу', `${att ?? '—'}${att != null ? '%' : ''}`, 'расталған сабақтар')}
+    <div class="c s7"><h4>Маған тексеруге келгендер <span class="k">ең ескісі жоғарыда</span></h4>${queue.map((x) => reviewRow(x, 'teacher')).join('') || empty('Тексеретін жұмыс жоқ')}</div>
+    <div class="c s5"><h4>Назар аудару керек</h4>${al.map((a) => { const col = P.club(S, a.clubId).color; return `<div class="alert"><span class="ai" style="background:color-mix(in srgb,${col} 14%,#fff);color:${col}">${esc(a.icon)}</span><div>${esc(a.text)}<div class="k">${P.club(S, a.clubId).short} · ${esc(a.sub)}</div></div></div>`; }).join('') || empty('Бәрі тәртіпте')}</div>
     ${cids.map((cid) => { const c = P.club(S, cid), tm = clubTeams(cid), tasks = S.tasks.filter((t) => t.clubId === cid);
       return `<section class="ch s4" aria-label="${esc(c.name)}"><div class="hd" style="background:${c.color}"><b>${esc(c.name)}</b><small>${clubStudents(cid).length} оқушы · ${tm.length} команда · қатысу ${P.teamAttendancePct(S, tm.map((t) => t.id)) ?? '—'}%</small></div>
         <div style="padding:4px 16px 8px"><div class="k" style="margin-top:8px">Тапсырмалар${cid === 'v' ? ' · GitHub Issues-тен' : ''}</div>${tasks.map((t) => { const tt = P.team(S, t.teamId), total = t.source === 'github' && t.kind !== 'team' ? t.assignees.length : tt.memberIds.length, sent = total - P.missing(S, t).length;
