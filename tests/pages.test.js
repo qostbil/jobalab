@@ -12,3 +12,12 @@ const { ctx } = boot({ role: 'student', id: 's1' }, '#club-o');
 assert.strictEqual(ctx.location.hash, '#s');
 const t1 = boot({ role: 'teacher', id: 'nurlan' }, '#club-r');
 assert.ok(t1.html.includes('Бұл үйірме сізге қатысты емес'));
+// Маскот: әр бетте бір капибара басты батырманың үстінде; белгісіз бет 404, бос тізімде ұйықтап жатыр
+const home = boot({ role: 'student', id: 's1' }, '#s').html;
+assert.strictEqual((home.match(/masc[^"]*on-btn/g) || []).length, 1, '#s: батырма үстіндегі маскот біреу болуы керек');
+assert.ok(home.includes('img/mascot/wave.webp'), '#s: басты беттің позасы');
+assert.ok(boot({ role: 'teacher', id: 'nurlan' }, '#club-o').html.includes('img/mascot/olympiad.webp'), '#club-o: олимпиада позасы');
+const nf = boot({ role: 'student', id: 's1' }, '#xyz');
+assert.ok(nf.html.includes('Бұл бет табылмады') && nf.html.includes('data-act="retry"') && nf.html.includes('mascot/thinking.webp') && !nf.html.includes('on-btn'), '404 беті');
+assert.ok(boot({ role: 'resp', id: 's2' }, '#s-profile').html.includes('mascot/sleeping.webp'), 'бос тізімде ұйықтап жатқан капибара');
+assert.ok(boot(null, '#login').html.includes('mascot/login.webp'), 'кіру бетінде маскот');

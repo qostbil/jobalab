@@ -52,21 +52,39 @@
     chk: '<path d="M4 12l5 5 11-11"/>', plus: '<path d="M12 5v14M5 12h14"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     proj: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/>',
+    reload: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>', home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
     gh: '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.6-1.4 5.6-6a4.7 4.7 0 0 0-1.3-3.2 4.4 4.4 0 0 0-.1-3.2s-1-.3-3.3 1.3a11.3 11.3 0 0 0-6 0C6.8 2.6 5.8 2.9 5.8 2.9a4.4 4.4 0 0 0-.1 3.2A4.7 4.7 0 0 0 4.4 9.3c0 4.6 2.9 5.7 5.6 6a3 3 0 0 0-.8 2.3V21"/>', users: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/>',
   };
   // GitHub-тың толық белгісі (octicons mark-github), батырма түсін алады.
   const GH_MARK = '<svg class="ghm" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
   const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
   const clubDot = (cid) => `<span class="club" style="background:${P.club(S, cid).color}" aria-hidden="true"></span>`;
-  const empty = (t) => `<div class="empty">${t}</div>`;
+  // Маскот (Бағдаулеттің позалары, img/mascot). Әр бетте біреуі ғана: басты батырманың үстінде отырады.
+  const masc = (pose, cls = '') => `<img class="masc ${cls}" src="img/mascot/${pose}.webp" alt="" aria-hidden="true" loading="lazy" decoding="async">`;
+  const empty = (t) => `<div class="empty">${masc('sleeping', 'zz')}<span>${t}</span></div>`;
+  const loader = (t = 'Жүктелуде') => `<div class="loader" role="status"><div class="walkline"><span class="walker"></span></div><b>${t}…</b></div>`;
+  // Бірінші негізгі батырманың үстіне маскот қояды. addstudent тек база режимінде шығады, сондықтан оны аттап өтеміз.
+  const perch = (html, pose) => html.replace(/<button class="btn( wide)?"(?! data-act="addstudent")([^>]*)>/, (m, w, rest) => `<button class="btn${w || ''} perched"${rest}>${masc(pose, 'on-btn')}`);
+  const PAGE_POSE = { s: 'wave', 's-tasks': 'checklist', 's-projects': 'laptop', 's-comps': 'trophy', 's-team': 'team', 's-profile': 'brand', r: 'team', 'r-team': 'team', 'r-review': 'checklist',
+    m: 'clipboard', 'm-tasks': 'checklist', 'm-projects': 'laptop', 'm-comps': 'trophy', 'm-team': 'team', 'm-profile': 'brand', 'club-o': 'olympiad', 'club-r': 'robotics', 'club-v': 'laptop' };
+  const errorView = (title, text) => `<div class="c s12 oops">${masc('thinking', 'think')}<h3>${title}</h3><p class="k">${text}</p><div class="row"><button class="btn" data-act="retry">${ic('reload')}Қайта көр</button><a class="btn g" href="${home()}">${ic('home')}Басты бетке</a></div></div>`;
   // Қараңғы/жарық түр: әдепкісі қараңғы, таңдау осы браузерде сақталады.
   const theme = () => (document.documentElement?.dataset?.theme === 'light' ? 'light' : 'dark');
   const themeBtn = () => `<button class="out themebtn" data-act="theme" aria-label="${theme() === 'dark' ? 'Жарық түрге ауысу' : 'Қараңғы түрге ауысу'}" title="${theme() === 'dark' ? 'Жарық түр' : 'Қараңғы түр'}">${ic(theme() === 'dark' ? 'sun' : 'moon')}</button>`;
 
-  function toast(msg) {
+  function toast(msg, ok) {
     const t = document.createElement('div');
-    t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    t.className = 'toast' + (ok ? ' ok' : ''); t.setAttribute('role', 'status'); t.textContent = msg;
+    if (ok) t.insertAdjacentHTML('afterbegin', masc('jump', 'hop'));
     document.body.append(t); setTimeout(() => t.remove(), 2600);
+  }
+
+  // Жоба жүктелгенде: капибара компьютерде теріп отырады. Демода сақтау бірден болады, сондықтан көрінуі үшін 0,9 секунд тұрады.
+  function busy(msg, done) {
+    const d = document.createElement('div');
+    d.className = 'busy'; d.setAttribute('role', 'status');
+    d.innerHTML = `<div class="busy-c">${masc('laptop', 'type')}<b>${msg}…</b><div class="pbar"><span></span></div></div>`;
+    document.body.append(d); setTimeout(() => { d.remove(); done && done(); }, 900);
   }
 
   // Форма терезесі: fields HTML, onSubmit(FormData) → false болса жабылмайды.
@@ -520,14 +538,18 @@
   function render() {
     const app = document.getElementById('app');
     const parts = location.hash.replace(/^#/, '').split('-').filter((x) => x && x !== 'login');
-    if (DB && S === undefined) { app.innerHTML = '<div class="login"><p>Жүктелуде…</p></div>'; return; }
+    if (DB && S === undefined) { app.innerHTML = `<div class="login">${loader()}</div>`; return; }
     if (DB && uid && !me) { app.innerHTML = `<div class="login"><h1>Аккаунт әлі қосылмаған</h1><p>Мұғаліміңіз сізді үйірмеге қосқаннан кейін кіре аласыз.</p><button class="btn g" data-act="logout">Шығу</button></div>`; return; }
-    if (!me) { app.innerHTML = viewLogin(); document.title = 'JOBA X · Кіру'; return; }
+    if (!me) { app.innerHTML = perch(viewLogin(), 'login'); document.title = 'JOBA X · Кіру'; return; }
     if (!parts.length) { location.replace(home()); return; }
     const [a, b, c] = parts;
     let nav, body;
     const studentId = me.role === 'teacher' ? null : me.id;
-    if (a === 's' && studentId) {
+    try {
+    if (!['s', 'r', 'm', 'club'].includes(a)) {
+      nav = me.role === 'teacher' ? teacherNav() : me.role === 'resp' ? respNav(studentId) : studentNav(studentId);
+      body = errorView('Бұл бет табылмады', 'Сілтеме ескірген не қате жазылған болуы мүмкін.');
+    } else if (a === 's' && studentId) {
       nav = me.role === 'resp' ? respNav(studentId) : studentNav(studentId);
       body = b === 'profile' ? viewProfile() : b === 'tasks' ? viewStudentTasks(studentId) : b === 'projects' ? viewStudentProjects(studentId) : b === 'comps' ? viewStudentComps(studentId) : b === 'team' ? viewStudentTeam(studentId) : viewStudentHome(studentId);
     } else if (a === 'r' && me.role === 'resp') {
@@ -537,6 +559,13 @@
     } else if (a === 'club' && me.role === 'teacher') {
       nav = teacherNav(); body = viewClub(b, c);
     } else { location.replace(home()); return; }
+    } catch (e) {
+      console.error(e);
+      nav = nav || (me.role === 'teacher' ? teacherNav() : me.role === 'resp' ? respNav(studentId) : studentNav(studentId));
+      body = errorView('Бірдеңе дұрыс болмады', 'Бетті ашу кезінде қате шықты. Қайта көріңіз.');
+    }
+    const pose = PAGE_POSE[b ? `${a}-${b}` : a] || PAGE_POSE[a];
+    if (pose && !body.includes('class="c s12 oops"')) body = perch(body, pose);
     app.innerHTML = shell(nav.items, body, nav.extra);
     document.title = 'JOBA X';
   }
@@ -554,7 +583,7 @@
     login: (el) => { const acc = ACCOUNTS[el.dataset.i]; me = { role: acc.role, id: acc.id }; store.set(UKEY, JSON.stringify(me)); location.hash = home(); render(); },
     addproj: () => { const teams = P.teamsOf(S, me.id);
       ask('Жоба қосу', `<label>Атауы<input name="title" required maxlength="80"></label><label>Сайттың сілтемесі<input name="url" type="url" required placeholder="https://..."></label><label>Кімдікі<select name="team"><option value="">Жеке жобам</option>${teams.map((t) => `<option value="${t.id}">Команда: ${esc(t.name)}</option>`).join('')}</select></label>`, 'Қосу',
-        (f) => { const r = P.addProject(S, me.id, { title: f.get('title'), url: f.get('url'), teamId: f.get('team') }); toast(r.error || 'Жоба қосылды'); }); },
+        (f) => { const r = P.addProject(S, me.id, { title: f.get('title'), url: f.get('url'), teamId: f.get('team') }); if (r.error) return toast(r.error); busy('Жоба жүктеліп жатыр', () => toast('Жоба қосылды', true)); }); },
     authtab: (el) => { loginTab = el.dataset.v; render(); },
     // Демо кіру: логин дайын оқушыға сәйкес келсе, сол оқушы болып кіреді.
     demoin: (f) => { const st = P.findByLogin(S, f.get('login'));
@@ -576,6 +605,7 @@
         (f) => { const r = P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, f.get('v')); if (!r.error && k === 'github' && me.role !== 'teacher') sync('link_github', { p_login: f.get('v').trim() }); toast(r.error || t + ' байланысты'); }); },
     unlink: (el) => { const k = el.dataset.k; P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, ''); save(); toast((k === 'github' ? 'GitHub' : 'ClassFlow') + ' ажыратылды'); render(); },
     setting: (el) => { const r = P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, el.dataset.n, el.dataset.v); save(); if (r.error) toast(r.error); render(); },
+    retry: () => location.reload(),
     pwd: () => toast('Демо: құпиясөзді нақты нұсқада өзгертесіз'),
     addach: () => ask('Жетістік қосу', `<label>Жарыс не байқау<input name="title" required maxlength="80" placeholder="мысалы, Облыстық олимпиада"></label><label>Нәтиже<input name="result" required maxlength="40" placeholder="мысалы, 2-орын"></label><label>Жылы<input name="year" type="number" min="2015" max="2100" value="${new Date().getFullYear()}" required></label><label>Деңгейі<select name="level">${['мектеп', 'қала', 'облыс', 'аймақ', 'республика', 'халықаралық'].map((x) => `<option>${x}</option>`).join('')}</select></label><label>Үйірме<select name="club">${P.clubIdsOf(S, me.id).map((c) => `<option value="${c}">${P.club(S, c).short}</option>`).join('')}</select></label>`, 'Қосу',
       (f) => { const r = P.addAchievement(S, me.id, { title: f.get('title'), result: f.get('result'), year: f.get('year'), level: f.get('level'), clubId: f.get('club') }); toast(r.error || 'Жетістік қосылды'); }),
@@ -583,14 +613,14 @@
     reset: () => { S = window.PBL_SEED(); save(); toast('Демо деректер басынан басталды'); render(); },
     reg: (el) => { P.toggleRegister(S, el.dataset.c, me.id); sync('toggle_registration', { p_comp: el.dataset.c }); save(); render(); },
     solve: () => ask('Шығарған есепті қосу', `<label>Тақырып<select name="topic">${P.club(S, 'o').topics.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label><label>Сайт<select name="site"><option>Codeforces</option><option>eolymp</option><option>acmp</option><option>Басқа</option></select></label>`, 'Қосу',
-      (f) => { P.addSolve(S, me.id, f.get('topic'), f.get('site')); sync('add_solve', { p_topic: f.get('topic'), p_site: f.get('site') }); toast('Есеп қосылды'); }),
+      (f) => { P.addSolve(S, me.id, f.get('topic'), f.get('site')); sync('add_solve', { p_topic: f.get('topic'), p_site: f.get('site') }); toast('Есеп қосылды', true); }),
     send: (el) => { const t = S.tasks.find((x) => x.id === el.dataset.t);
       const vid = t.clubId === 'r';
       ask(`«${esc(t.title)}» жіберу`, vid ? '<label>Бейне сілтемесі (YouTube не Google Drive)<input name="video" type="url" required placeholder="https://..."></label><label>Түсініктеме<textarea name="note" rows="2"></textarea></label>' : '<label>Сілтеме не қысқа түсініктеме<textarea name="note" rows="3" placeholder="Шешім сілтемесі не қысқа түсініктеме"></textarea></label>', 'Жіберу',
         (f) => { const note = f.get('note').trim(), video = vid ? f.get('video').trim() : null;
-          P.submitTask(S, t.id, me.id, note, video || undefined); sync('submit_task', { p_task: t.id, p_note: note, p_video: video }); toast('Жұмыс мұғалімге жіберілді'); }); },
+          P.submitTask(S, t.id, me.id, note, video || undefined); sync('submit_task', { p_task: t.id, p_note: note, p_video: video }); toast('Жұмыс мұғалімге жіберілді', true); }); },
     mark: (el) => { const t = respTeam(me.id); draft[t.id][el.dataset.m] = el.dataset.v; render(); },
-    sendatt: (el) => { const a = P.submitAttendance(S, el.dataset.team, draft[el.dataset.team], me.id); sync('submit_attendance', { p_id: a.id, p_team: a.teamId, p_marks: a.marks }); save(); toast('Мұғалімге растауға жіберілді'); render(); },
+    sendatt: (el) => { const a = P.submitAttendance(S, el.dataset.team, draft[el.dataset.team], me.id); sync('submit_attendance', { p_id: a.id, p_team: a.teamId, p_marks: a.marks }); save(); toast('Мұғалімге растауға жіберілді', true); render(); },
     remind: (el) => { P.remind(S, el.dataset.t, el.dataset.m, me.id); sync('remind', { p_task: el.dataset.t, p_student: el.dataset.m }); save(); toast(`${P.student(S, el.dataset.m).name} оқушыға еске салынды`); render(); },
     confatt: (el) => { P.confirmAttendance(S, el.dataset.a); sync('confirm_attendance', { p_id: el.dataset.a, p_marks: null }); save(); toast('Қатысу расталды'); render(); },
     editatt: (el) => { const a = S.attendance.find((x) => x.id === el.dataset.a);
@@ -615,7 +645,7 @@
     addtask: (el) => { const cid = el.dataset.club;
       ask('Тапсырма беру', `<label>Атауы<input name="title" required maxlength="120"></label><label>Команда<select name="team">${clubTeams(cid).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label><label>Түрі<select name="kind"><option value="personal">Жеке</option><option value="team">Командалық</option></select></label><label>Мерзімі<input name="due" type="date" required value="${in2w()}"></label><label>Ең көп ұпай<input name="max" type="number" min="1" value="10" required></label>`, 'Беру',
         (f) => { const t = P.addTask(S, { clubId: cid, teamId: f.get('team'), title: f.get('title').trim(), due: f.get('due'), kind: f.get('kind'), max: f.get('max') });
-          sync('add_task', { p_id: t.id, p_club: cid, p_team: t.teamId, p_title: t.title, p_due: t.due, p_kind: t.kind, p_max: t.max }); toast('Тапсырма берілді'); }); },
+          sync('add_task', { p_id: t.id, p_club: cid, p_team: t.teamId, p_title: t.title, p_due: t.due, p_kind: t.kind, p_max: t.max }); toast('Тапсырма берілді', true); }); },
     addcomp: (el) => { const cid = el.dataset.club;
       ask('Жарыс қосу', `<label>Атауы<input name="title" required maxlength="120"></label><label>Күні<input name="date" type="date" required value="${in2w()}"></label><label>Орны<input name="place" placeholder="Онлайн, Қостанай…"></label><fieldset style="border:0;padding:0;margin:0"><legend class="k">Сыныптар</legend>${[7, 8, 9, 10, 11].map((g) => `<label style="display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--ink)"><input type="checkbox" name="g" value="${g}" checked style="min-height:auto">${g}</label>`).join('')}</fieldset>`, 'Қосу',
         (f) => { const c = P.addCompetition(S, { clubId: cid, title: f.get('title').trim(), date: f.get('date'), place: f.get('place').trim(), grades: f.getAll('g').map(Number) });
