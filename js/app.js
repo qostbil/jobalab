@@ -80,7 +80,7 @@
     const home = () => !me ? '#login' : me.role === 'student' ? '#s' : me.role === 'resp' ? '#r' : '#m';
 
   function viewLogin() {
-    if (DB) return `<div class="login"><div class="logo"><img class="mark" src="img/logo.svg" alt="">PBL</div>
+    if (DB) return `<div class="login"><div class="logo"><img class="mark" src="img/logo.svg" alt="">Joba X</div>
       <h1>Үйірмелер мен жобалар бір жерде</h1>
       <p>Мұғалім берген логин мен құпиясөзбен кіріңіз. Мұғалімдер email-мен кіреді.</p>
       <form class="c" id="signin" style="max-width:360px;margin:0 auto;display:grid;gap:10px;text-align:left">
@@ -100,7 +100,7 @@
           <label>Құпиясөз<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
           <button class="btn wide">Тіркелу</button><p class="k">Тіркелген соң мұғалім сізді үйірме мен командаға қосады.</p></form>`;
     return `<div class="login"><div class="auth">
-      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt="">PBL</div>
+      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt="">Joba X</div>
         <h1>Үйірмелер мен жобалар бір жерде</h1>
         <p>Project Based Learning [жобаға негізделген оқыту]. Олимпиада, робототехника және VibeCoders. Бұл демо нұсқа: барлық аттар мен сандар үлгі ғана.</p></div>
       <div class="c auth-card">
@@ -121,7 +121,7 @@
     const mark = (k, col) => (col ? `<span class="dot" style="background:${col}"></span>` : ic(k));
     const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Үйірмелерім</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
     return `<div class="app">
-      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt="">PBL</a><span class="sp"></span>
+      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt="">Joba X</a><span class="sp"></span>
         <div class="me">${av(accName(acc), Math.max(0, ACCOUNTS.indexOf(acc)))}<div>${esc(accName(acc))}<small>${acc.sub}</small></div></div>
         <button class="out" data-act="logout">Шығу</button></header>
       <nav class="nav" aria-label="Мәзір">${links}${extraNav}</nav>
@@ -159,7 +159,7 @@
   function acctCard(sid) {
     const st = P.student(S, sid), vc = P.clubIdsOf(S, sid).includes('v');
     const gh = st.github ? `<span class="chip ok">GitHub · ${esc(st.github)}</span>` : vc ? '<button class="chip w" data-act="ghlink" style="border:0">GitHub байланыспаған</button>' : '';
-    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · PBL аккаунты</small><div class="acct-ch"><span class="chip b">PBL ✓</span>${gh}</div></div></div>`;
+    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · Joba X аккаунты</small><div class="acct-ch"><span class="chip b">Joba X ✓</span>${gh}</div></div></div>`;
   }
 
   // Барлық оқушыға ортақ мәзір: компьютерде де, телефонда да сол ретпен.
@@ -442,7 +442,7 @@
     const parts = location.hash.replace(/^#/, '').split('-').filter((x) => x && x !== 'login');
     if (DB && S === undefined) { app.innerHTML = '<div class="login"><p>Жүктелуде…</p></div>'; return; }
     if (DB && uid && !me) { app.innerHTML = `<div class="login"><h1>Аккаунт әлі қосылмаған</h1><p>Мұғаліміңіз сізді үйірмеге қосқаннан кейін кіре аласыз.</p><button class="btn g" data-act="logout">Шығу</button></div>`; return; }
-    if (!me) { app.innerHTML = viewLogin(); document.title = 'PBL · Кіру'; return; }
+    if (!me) { app.innerHTML = viewLogin(); document.title = 'Joba X · Кіру'; return; }
     if (!parts.length) { location.replace(home()); return; }
     const [a, b, c] = parts;
     let nav, body;
@@ -458,7 +458,7 @@
       nav = teacherNav(); body = viewClub(b, c);
     } else { location.replace(home()); return; }
     app.innerHTML = shell(nav.items, body, nav.extra);
-    document.title = 'PBL';
+    document.title = 'Joba X';
   }
 
   // ---------- әрекеттер ----------
