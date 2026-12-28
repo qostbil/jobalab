@@ -352,7 +352,7 @@
     myClubs().forEach((c) => items.push([`#club-${c}`, 'team', P.club(S, c).short, pend(c) || '', P.club(S, c).color]));
     return { items, extra: '' };
   }
-  const heatColor = (p) => ['#eef1f8', '#c9d5ff', '#7d98ff', '#2f5bff'][p >= 75 ? 3 : p >= 50 ? 2 : p >= 25 ? 1 : 0];
+  const heatColor = (p) => ['#232830', '#3e4d1e', '#86ad2f', '#c6f24e'][p >= 75 ? 3 : p >= 50 ? 2 : p >= 25 ? 1 : 0];
   const clubTeams = (cid) => S.teams.filter((t) => t.clubId === cid);
   const clubStudents = (cid) => [...new Set(clubTeams(cid).flatMap((t) => t.memberIds))];
 
@@ -425,7 +425,7 @@
     ${pend.map(attBanner).join('')}
     ${tile('task', 'b', 'Тексеру керек', queue.length, 'жіберілген жұмыс')}${tile('chk', 'w', 'Растауды күтеді', pend.length, 'қатысу белгісі')}${tile('users', 'g', 'Оқушылар', studs, `${allTeams.length} команда`)}${tile('chart', 'ok', 'Қатысу', `${att ?? '—'}${att != null ? '%' : ''}`, 'расталған сабақтар')}
     <div class="c s7"><h4>Маған тексеруге келгендер <span class="k">ең ескісі жоғарыда</span></h4>${queue.map((x) => reviewRow(x, 'teacher')).join('') || empty('Тексеретін жұмыс жоқ')}</div>
-    <div class="c s5"><h4>Назар аудару керек</h4>${al.map((a) => { const col = P.club(S, a.clubId).color; return `<div class="alert"><span class="ai" style="background:color-mix(in srgb,${col} 14%,#fff);color:${col}">${esc(a.icon)}</span><div>${esc(a.text)}<div class="k">${P.club(S, a.clubId).short} · ${esc(a.sub)}</div></div></div>`; }).join('') || empty('Бәрі тәртіпте')}</div>
+    <div class="c s5"><h4>Назар аудару керек</h4>${al.map((a) => { const col = P.club(S, a.clubId).color; return `<div class="alert"><span class="ai" style="background:color-mix(in srgb,${col} 22%,var(--card));color:${col}">${esc(a.icon)}</span><div>${esc(a.text)}<div class="k">${P.club(S, a.clubId).short} · ${esc(a.sub)}</div></div></div>`; }).join('') || empty('Бәрі тәртіпте')}</div>
     ${cids.map((cid) => { const c = P.club(S, cid), tm = clubTeams(cid), tasks = S.tasks.filter((t) => t.clubId === cid);
       return `<section class="ch s4" aria-label="${esc(c.name)}"><div class="hd" style="background:${c.color}"><b>${esc(c.name)}</b><small>${clubStudents(cid).length} оқушы · ${tm.length} команда · қатысу ${P.teamAttendancePct(S, tm.map((t) => t.id)) ?? '—'}%</small></div>
         <div style="padding:4px 16px 8px"><div class="k" style="margin-top:8px">Тапсырмалар${cid === 'v' ? ' · GitHub Issues-тен' : ''}</div>${tasks.map((t) => { const tt = P.team(S, t.teamId), total = t.source === 'github' && t.kind !== 'team' ? t.assignees.length : tt.memberIds.length, sent = total - P.missing(S, t).length;
