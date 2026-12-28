@@ -28,7 +28,7 @@
         { id: 'nurlan', name: 'Нұрлан ағай', clubIds: ['o'] },
       ],
       students: [
-        { id: 's1', github: 'aruzhan-t', ghAccess: { org: 'write', own: 'read' }, solvedBefore: 200, name: 'Аружан Т.', cls: '8B', grade: 8 },
+        { id: 's1', github: 'aruzhan-t', ghRepos: ['lyceum', 'olymp-solutions', 'python-practice', 'notes'], ghAccess: { org: 'write', own: 'read', ownRepos: ['lyceum', 'olymp-solutions'] }, solvedBefore: 200, name: 'Аружан Т.', cls: '8B', grade: 8 },
         { id: 's2', solvedBefore: 170, name: 'Әлихан Б.', cls: '8A', grade: 8 },
         { id: 's3', solvedBefore: 95, name: 'Дана С.', cls: '8B', grade: 8 },
         { id: 's4', solvedBefore: 70, name: 'Ерасыл М.', cls: '8C', grade: 8 },
@@ -77,11 +77,11 @@
       // Оқушылардың алғашқы жұмыстары (1-деңгей), сайтта сілтемесімен көрінеді
       // Галереяға ашық демо жобалар
       projects: [
-        { id: 'p1', ownerId: 's9', teamId: 'fll', clubId: 'r', title: 'Робот жолының симуляторы', desc: 'FLL жарысына дайындалу үшін робот жолын экранда тексереміз', url: '', visibility: 'public', memberIds: ['s9', 's10', 's11'], repo: 'org' },
-        { id: 'p2', ownerId: 's13', teamId: null, clubId: 'v', title: 'Сынып кестесі', desc: 'Сабақ кестесін телефонда ыңғайлы көрсететін бет', url: '', visibility: 'public', memberIds: ['s13'], repo: 'own' },
+        { id: 'p1', ownerId: 's9', teamId: 'fll', clubId: 'r', title: 'Робот жолының симуляторы', desc: 'FLL жарысына дайындалу үшін робот жолын экранда тексереміз', url: '', visibility: 'public', memberIds: ['s9', 's10', 's11'], repo: 'org', gh: { repo: 'qostbil/robot-sim', lang: 'Python', commits: 42, prs: 2, issues: 3, last: { msg: 'Робот бұрылысын түзеттім', by: 's10', date: iso(-1) }, people: ['s9', 's10', 's11'] } },
+        { id: 'p2', ownerId: 's13', teamId: null, clubId: 'v', title: 'Сынып кестесі', desc: 'Сабақ кестесін телефонда ыңғайлы көрсететін бет', url: '', visibility: 'public', memberIds: ['s13'], repo: 'own', gh: { repo: 'bekzat-u/kesteh', lang: 'JavaScript', commits: 9, prs: 1, issues: 0, last: { msg: 'Сейсенбі кестесін қостым', by: 's13', date: iso(-4) }, people: ['s13'] } },
       ],
       firstWorks: [
-        { studentId: 's1', title: 'Лицей сайты', url: 'https://aruzhan-t.github.io/lyceum' },
+        { studentId: 's1', title: 'Лицей сайты', url: 'https://aruzhan-t.github.io/lyceum', gh: { repo: 'aruzhan-t/lyceum', lang: 'HTML', commits: 18, prs: 0, issues: 1, last: { msg: 'Мәзірді телефонға сыйдырдым', by: 's1', date: iso(-2) }, people: ['s1'] } },
         { studentId: 's12', title: 'Лицей сайты', url: 'https://akbota-n.github.io/lyceum-site' },
         { studentId: 's13', title: 'Лицей сайты (жұмыс үстінде)', url: 'https://bekzat-u.github.io/lyceum' },
       ],

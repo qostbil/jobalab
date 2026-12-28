@@ -261,13 +261,23 @@
   // Жобаларым: әр жобаның алғашқы беті шағын терезеде көрінеді.
   // Жобалар: үш қойынды — Менің жобам, Команданың жобасы, Галерея (бәріне ашық)
   const VIS = { team: 'команда көреді', lyceum: 'лицей көреді', public: 'галереяда' };
+  // GitHub деректері JOBA X ішінде, өз стилімізде, қазақша (GitHub-тың өз беті не ендірмесі емес)
+  function ghBlock(g, small) {
+    if (!g) return '';
+    const ago = (d) => { const n = -P.daysFrom(d); return n <= 0 ? 'бүгін' : n === 1 ? 'кеше' : n + ' күн бұрын'; };
+    if (small) return `<div class="k">${ic('gh')} ${g.commits} өзгеріс · соңғысы ${ago(g.last.date)}</div>`;
+    return `<div class="ghb"><div class="ghr">${ic('gh')}<b>${esc(g.repo)}</b><span class="chip">${esc(g.lang)}</span></div>
+      <div class="ghs"><span><b>${g.commits}</b> өзгеріс (commit)</span><span><b>${g.prs}</b> ашық PR</span><span><b>${g.issues}</b> тапсырма (issue)</span></div>
+      <div class="k">Соңғы өзгеріс: «${esc(g.last.msg)}» · ${nm(g.last.by)} · ${ago(g.last.date)}</div>
+      <div class="ghp2">${g.people.map((m) => avS(m, 's')).join('')}<span class="k">${g.people.length} қатысушы</span></div></div>`;
+  }
   function projCard(x, sid) {
     const tm = x.teamId && P.team(S, x.teamId), cl = x.clubId && P.club(S, x.clubId);
     const shot = x.url ? `<a class="shot" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}: сайтты ашу"><iframe src="${esc(x.url)}" loading="lazy" sandbox="allow-scripts" tabindex="-1" title="${esc(x.title)}"></iframe></a>`
       : `<div class="shot none" style="--cc:${cl ? cl.color : 'var(--li)'}"><span>${esc(x.title.slice(0, 1))}</span><small>Сайты әлі жоқ</small></div>`;
     const who = x.ownerId === sid ? 'Мен қостым' : nm(x.ownerId) + ' қосты';
     return `<article class="c s4 proj">${shot}
-      <h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4>${x.desc ? `<p class="k" style="margin:0 0 4px">${esc(x.desc)}</p>` : ''}
+      <h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4>${x.desc ? `<p class="k" style="margin:0 0 4px">${esc(x.desc)}</p>` : ''}${ghBlock(x.gh)}
       <div class="k">${who}${cl ? ' · ' + cl.short : ''}${x.visibility ? ' · ' + VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div></article>`;
   }
   function viewStudentProjects(sid, tab) {
@@ -457,13 +467,15 @@
   const cfMark = '<svg class="cf" viewBox="0 0 512 512" aria-hidden="true"><path fill="#998CF8" d="M59.11 154.91 256 40l196.89 114.91-65.29 38.11L256 116.68l-129.53 76.91Z"/><path fill="#352AAB" d="m59.11 154.91 67.36 38.68v119.98L256 390.48V472L59.11 357.44Z"/><path fill="#5F51E0" d="M256 270.39 452.89 154.91v81.86l-124.93 72.31v38.57l96.37-58.14v37.07l-96.37 57.34v45.13L256 472Z"/></svg>';
   // GitHub рұқсаттары: оқу мен жазу бөлек, qostbil ұйымы мен өз реполары бөлек
   const GH_LV = { none: 'gh.none', read: 'gh.read', write: 'gh.write' };
-  const ghAccessText = (a) => `qostbil: ${tr(GH_LV[a.org]).toLowerCase()} · өз реполарым: ${tr(GH_LV[a.own]).toLowerCase()}`;
-  const ghConsent = (a = { org: 'write', own: 'write' }, withLogin = true, login = '') => `${withLogin ? `<label>${tr('gh.login')}<input name="gh" required maxlength="39" autocapitalize="none" spellcheck="false" autocomplete="username" value="${esc(login)}" placeholder="мысалы, aruzhan-t"></label>` : ''}
-    ${[['org', 'gh.orgHint'], ['own', 'gh.ownHint']].map(([k, hint]) => `<fieldset class="ghp"><legend>${tr('gh.' + k)}</legend><div class="seg">${['none', 'read', 'write'].map((v) => `<label><input type="radio" name="${k}" value="${v}" ${a[k] === v ? 'checked' : ''}><span>${tr(GH_LV[v])}</span></label>`).join('')}</div><p class="k">${tr(hint)}</p></fieldset>`).join('')}
+  const ghAccessText = (a) => `qostbil: ${tr(GH_LV[a.org]).toLowerCase()} · өз реполарым: ${tr(GH_LV[a.own]).toLowerCase()}${a.own !== 'none' && a.ownRepos?.length ? ' (' + a.ownRepos.map(esc).join(', ') + ')' : ''}`;
+  // Демо: оқушының GitHub реполары (нақты нұсқада GitHub App тізімді өзі береді)
+  const DEMO_REPOS = ['portfolio', 'first-site', 'python-practice'];
+  const ghConsent = (a = { org: 'write', own: 'write', ownRepos: [] }, withLogin = true, login = '', repos = DEMO_REPOS) => `${withLogin ? `<label>${tr('gh.login')}<input name="gh" required maxlength="39" autocapitalize="none" spellcheck="false" autocomplete="username" value="${esc(login)}" placeholder="мысалы, aruzhan-t"></label>` : ''}
+    ${[['org', 'gh.orgHint'], ['own', 'gh.ownHint']].map(([k, hint]) => `<fieldset class="ghp"><legend>${tr('gh.' + k)}</legend><div class="seg">${['none', 'read', 'write'].map((v) => `<label><input type="radio" name="${k}" value="${v}" ${a[k] === v ? 'checked' : ''}><span>${tr(GH_LV[v])}</span></label>`).join('')}</div>${k === 'own' ? `<div class="k">${tr('gh.pick')}:</div><div class="repos">${repos.map((r) => `<label class="chk"><input type="checkbox" name="repo" value="${esc(r)}" ${(a.ownRepos || []).includes(r) ? 'checked' : ''}>${esc(r)}</label>`).join('')}</div>` : ''}<p class="k">${tr(hint)}</p></fieldset>`).join('')}
     <p class="k" style="margin:0">${tr('gh.demo')}</p>`;
   const ghSave = (f, login) => { const role = me.role === 'teacher' ? 'teacher' : 'student';
     if (login !== undefined) { const r = P.setLink(S, role, me.id, 'github', login); if (r.error) return r; }
-    const r = P.setGithubAccess(S, role, me.id, { org: f.get('org'), own: f.get('own') });
+    const r = P.setGithubAccess(S, role, me.id, { org: f.get('org'), own: f.get('own'), ownRepos: f.getAll('repo') });
     if (r.error && login !== undefined) P.setLink(S, role, me.id, 'github', '');
     return r; };
 
@@ -501,7 +513,7 @@
     const stat = (v, t) => `<div class="pstat"><b>${v}</b><small>${t}</small></div>`;
     const aCard = (a) => `<div class="ach"><span class="ai" style="background:color-mix(in srgb,${P.club(S, a.clubId).color} 22%,var(--card));color:${P.club(S, a.clubId).color}">${ic('medal')}</span><div class="t"><b>${esc(a.result)}</b>${esc(a.title)}<small>${a.year} · ${esc(a.level)} · ${P.club(S, a.clubId).short}</small></div></div>`;
     const pCard = (x) => { const tm = x.teamId && P.team(S, x.teamId);
-      return `<article class="proj pcard"><a class="shot" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}: сайтты ашу"><iframe src="${esc(x.url)}" loading="lazy" sandbox="allow-scripts" tabindex="-1" title="${esc(x.title)}"></iframe></a><h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4></article>`; };
+      return `<article class="proj pcard"><a class="shot" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}: сайтты ашу"><iframe src="${esc(x.url)}" loading="lazy" sandbox="allow-scripts" tabindex="-1" title="${esc(x.title)}"></iframe></a><h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4>${ghBlock(x.gh, true)}</article>`; };
     return `<h4 class="s12 sec-h">${ic('medal')}Портфолио</h4>
       <div class="c s12 pstats">${stat(proj.length, 'жоба')}${stat(ach.length, 'жетістік')}${stat(teams.length, 'команда')}${lv ? stat(esc(lv.name), 'олимпиада деңгейі') : ''}${stat((P.attendanceStats(S, sid).pct ?? '—') + (P.attendanceStats(S, sid).pct != null ? '%' : ''), 'қатысу')}</div>
       <div class="c s5"><h4>Жетістіктер <button class="btn g sm" data-act="addach">${ic('plus')}Қосу</button></h4>${ach.map(aCard).join('') || empty('Әзірге жетістік жоқ. Жарыс нәтижесін қосыңыз.')}</div>
@@ -678,7 +690,7 @@
       (f) => { const login = f.get('gh').trim(), r = ghSave(f, login); if (r.error) return toast(r.error);
         if (me.role !== 'teacher') sync('link_github', { p_login: login }); toast('GitHub байланысты'); }),
     ghaccess: () => { const p = me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id);
-      ask(tr('gh.access') + ': ' + esc(p.github), ghConsent(p.ghAccess || { org: 'write', own: 'write' }, false), 'Сақтау', (f) => { const r = ghSave(f); toast(r.error || 'Рұқсаттар сақталды'); }); },
+      ask(tr('gh.access') + ': ' + esc(p.github), ghConsent(p.ghAccess || { org: 'write', own: 'write', ownRepos: [] }, false, '', p.ghRepos || DEMO_REPOS), 'Сақтау', (f) => { const r = ghSave(f); toast(r.error || 'Рұқсаттар сақталды'); }); },
     lvlsend: () => ask('1-деңгей жұмысын жіберу', '<label>Сайттың жарияланған сілтемесі<input name="url" type="url" required placeholder="https://..."></label><label>Қолданған промптыңыз<textarea name="prompt" rows="4" required></textarea></label>', 'Жіберу',
       (f) => toast(P.submitLevelWork(S, me.id, f.get('url').trim(), f.get('prompt').trim()) && (sync('submit_level_work', { p_url: f.get('url').trim(), p_prompt: f.get('prompt').trim() }), true) ? 'Жіберілді. Енді ЖИ-мен тексеріп көре аласыз.' : 'Сілтеме https:// деп басталуы керек')),
     aicheck: () => { const r = P.aiCheck(S, me.id, window.PBL_LEVELS[0].criteria); if (r) sync('save_ai_check', { p_ai: r }); save(); toast(r ? 'ЖИ тексерді (үлгі нәтиже)' : 'Бүгінгі тексеру шегі бітті'); render(); },

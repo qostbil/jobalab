@@ -257,3 +257,9 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ptabs a.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 .shot.none{display:grid;place-items:center;align-content:center;gap:2px;background:color-mix(in srgb,var(--cc) 18%,var(--card2));color:var(--cc)}
 .shot.none span{font:700 34px Unbounded,sans-serif}.shot.none small{color:var(--mu)}
+/* GitHub деректері JOBA X ішінде */
+.ghb{border:1px solid var(--li);border-radius:12px;padding:10px;display:grid;gap:6px;margin:4px 0 6px;background:var(--card2)}
+.ghr{display:flex;align-items:center;gap:6px;font-size:13px}.ghr .i{width:16px;height:16px}
+.ghs{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu)}.ghs b{color:var(--ink)}
+.ghp2{display:flex;align-items:center;gap:4px}.ghp2 .k{margin-left:6px}
+.repos{display:flex;flex-wrap:wrap;gap:4px 14px}

@@ -25,6 +25,8 @@ assert.ok(boot(null, '#login').html.includes('mascot/login.webp'), 'кіру б�
 assert.ok(boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html.includes('Робот жолының симуляторы'), 'галерея');
 assert.ok(!boot({ role: 'student', id: 's1' }, '#s-projects').html.includes('Робот жолының симуляторы'), 'менің жобамда бөтен жоба жоқ');
 const prof = boot({ role: 'student', id: 's1' }, '#s-profile').html;
-assert.ok(prof.includes('qostbil: оқу және жазу · өз реполарым: тек оқу') && prof.includes('data-act="ghaccess"'), 'GitHub рұқсаттары профильде');
+assert.ok(prof.includes('qostbil: оқу және жазу · өз реполарым: тек оқу (lyceum, olymp-solutions)') && prof.includes('data-act="ghaccess"'), 'GitHub рұқсаттары профильде');
 assert.ok(prof.includes('English · кейін') && prof.includes('Русский · кейін'), 'тілдер');
 assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html.includes('sethome'), 'ашылатын бет баптауы алынды');
+const gal = boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html;
+assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JOBA X ішінде қазақша');

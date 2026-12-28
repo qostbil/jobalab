@@ -261,7 +261,7 @@
   // Алғашқы жұмыстар (firstWorks) да жоба ретінде көрінеді.
   function projectsFor(S, sid) {
     const teams = teamsOf(S, sid).map((t) => t.id);
-    const own = (S.firstWorks || []).filter((f) => f.studentId === sid).map((f, i) => ({ id: 'fw' + i, ownerId: sid, teamId: null, title: f.title, url: f.url }));
+    const own = (S.firstWorks || []).filter((f) => f.studentId === sid).map((f, i) => ({ id: 'fw' + i, ownerId: sid, teamId: null, title: f.title, url: f.url, gh: f.gh }));
     return [...own, ...(S.projects || []).filter((x) => x.ownerId === sid || (x.teamId && teams.includes(x.teamId)))];
   }
   // Жоба жасау баптаулары (ұсыныс): атауы мен сипаттамасы, үйірме, кімге көрінеді, команда мүшелері, репо қайда ашылады
@@ -350,8 +350,9 @@
   // Нақты GitHub App сұрайтын рұқсаттар тізімі (кіру бетінде көрсетіледі)
   function githubPermissions(access) {
     const a = access || {};
-    return [['org', 'qostbil ұйымының реполары'], ['own', 'Өз репозиторийлерімнің бәрі']]
-      .filter(([k]) => a[k] === 'read' || a[k] === 'write').map(([k, where]) => ({ where, level: a[k], perms: GH_PERMS[a[k]] }));
+    // Өз реполарына GitHub App-тың «Only select repositories» түрі: оқушы реполарды өзі таңдайды
+    return [['org', 'qostbil ұйымының реполары'], ['own', `Таңдалған реполарым: ${(a.ownRepos || []).join(', ')}`]]
+      .filter(([k]) => a[k] === 'read' || a[k] === 'write').map(([k, where]) => ({ where, level: a[k], perms: GH_PERMS[a[k]], repos: k === 'own' ? a.ownRepos || [] : 'all' }));
   }
   function setGithubAccess(S, role, id, access) {
     const p = personOf(S, role, id);
@@ -360,7 +361,11 @@
     const org = access?.org, own = access?.own;
     if (!GH_LEVELS.includes(org) || !GH_LEVELS.includes(own)) return { error: 'Рұқсат түрі белгісіз' };
     if (org === 'none' && own === 'none') return { error: 'Кемінде бір рұқсат таңдаңыз' };
-    p.ghAccess = { org, own };
+    const repoRe = /^[A-Za-z0-9._-]{1,100}$/;
+    const ownRepos = own === 'none' ? [] : [...new Set(access.ownRepos || [])];
+    if (own !== 'none' && !ownRepos.length) return { error: 'Рұқсат беретін реполарыңызды белгілеңіз' };
+    if (ownRepos.some((r) => !repoRe.test(r) || (p.ghRepos && !p.ghRepos.includes(r)))) return { error: 'Бұл репо сіздікі емес' };
+    p.ghAccess = { org, own, ownRepos };
     return { ok: true };
   }
   const DEFAULT_SETTINGS = { notify: { tasks: true, due: true, results: true, reviews: true, attendance: true }, privacy: 'club', lang: 'kk' };
