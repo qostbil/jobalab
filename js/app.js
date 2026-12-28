@@ -54,6 +54,8 @@
     proj: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/>',
     gh: '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.6-1.4 5.6-6a4.7 4.7 0 0 0-1.3-3.2 4.4 4.4 0 0 0-.1-3.2s-1-.3-3.3 1.3a11.3 11.3 0 0 0-6 0C6.8 2.6 5.8 2.9 5.8 2.9a4.4 4.4 0 0 0-.1 3.2A4.7 4.7 0 0 0 4.4 9.3c0 4.6 2.9 5.7 5.6 6a3 3 0 0 0-.8 2.3V21"/>', users: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/>',
   };
+  // GitHub-тың толық белгісі (octicons mark-github), батырма түсін алады.
+  const GH_MARK = '<svg class="ghm" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
   const ic = (k) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
   const clubDot = (cid) => `<span class="club" style="background:${P.club(S, cid).color}" aria-hidden="true"></span>`;
   const empty = (t) => `<div class="empty">${t}</div>`;
@@ -87,7 +89,7 @@
     const home = () => { if (!me) return '#login'; if (me.role !== 'teacher') return me.role === 'student' ? '#s' : '#r'; const h = P.settingsOf(S, 'teacher', me.id).home; return h && h !== 'all' ? '#club-' + h : '#m'; };
 
   function viewLogin() {
-    if (DB) return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="logo"><img class="mark" src="img/logo.svg" alt="">Joba X</div>
+    if (DB) return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></div>
       <h1>Үйірмелер мен жобалар бір жерде</h1>
       <p>Мұғалім берген логин мен құпиясөзбен кіріңіз. Мұғалімдер email-мен кіреді.</p>
       <form class="c" id="signin" style="max-width:360px;margin:0 auto;display:grid;gap:10px;text-align:left">
@@ -107,13 +109,13 @@
           <label>Құпиясөз<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
           <button class="btn wide">Тіркелу</button><p class="k">Тіркелген соң мұғалім сізді үйірме мен командаға қосады.</p></form>`;
     return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="auth">
-      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt="">Joba X</div>
+      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></div>
         <h1>Үйірмелер мен жобалар бір жерде</h1>
         <p>Project Based Learning [жобаға негізделген оқыту]. Олимпиада, робототехника және VibeCoders. Бұл демо нұсқа: барлық аттар мен сандар үлгі ғана.</p></div>
       <div class="c auth-card">
         <div class="seg auth-tabs" role="tablist"><button role="tab" aria-pressed="${tab === 'in'}" data-act="authtab" data-v="in">Кіру</button><button role="tab" aria-pressed="${tab === 'up'}" data-act="authtab" data-v="up">Тіркелу</button></div>
-        <button class="btn wide gh" data-act="ghsignin">${ic('gh')}GitHub арқылы кіру</button>
-        <button class="btn wide g" data-act="cfsignin"><svg class="cf" viewBox="0 0 512 512" aria-hidden="true"><path fill="#998CF8" d="M59.11 154.91 256.00 40.00 452.89 154.91 387.60 193.02 256.00 116.68 126.47 193.59Z"/><path fill="#352AAB" d="M59.11 154.91 126.47 193.59 126.47 313.57 256.00 390.48 256.00 472.00 59.11 357.44Z"/><path fill="#5F51E0" d="M256.00 270.39 452.89 154.91 452.89 236.77 327.96 309.08 327.96 347.65 424.33 289.51 424.33 326.58 327.96 383.92 327.96 429.05 256.00 472.00Z"/></svg>ClassFlow арқылы кіру</button>
+        <button class="btn wide gh" data-act="ghsignin">${GH_MARK}GitHub арқылы кіру</button>
+        <button class="btn wide wb" data-act="cfsignin"><svg class="cf" viewBox="0 0 512 512" aria-hidden="true"><path fill="#998CF8" d="M59.11 154.91 256.00 40.00 452.89 154.91 387.60 193.02 256.00 116.68 126.47 193.59Z"/><path fill="#352AAB" d="M59.11 154.91 126.47 193.59 126.47 313.57 256.00 390.48 256.00 472.00 59.11 357.44Z"/><path fill="#5F51E0" d="M256.00 270.39 452.89 154.91 452.89 236.77 327.96 309.08 327.96 347.65 424.33 289.51 424.33 326.58 327.96 383.92 327.96 429.05 256.00 472.00Z"/></svg>ClassFlow арқылы кіру</button>
         <div class="or"><span>немесе</span></div>${form}</div></div>
       <h2 class="acc-h">Демо аккаунттар</h2>
       <div class="accounts">${ACCOUNTS.map((a, i) => `<button class="acc" data-act="login" data-i="${i}">${av(accName(a), i)}<span><b>${esc(accName(a))}</b><small>${a.sub}</small><small>${a.hint}</small></span></button>`).join('')}</div>
@@ -128,7 +130,7 @@
     const mark = (k, col) => (col ? `<span class="dot" style="background:${col}"></span>` : ic(k));
     const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Үйірмелерім</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
     return `<div class="app">
-      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt="">Joba X</a><span class="sp"></span>
+      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></a><span class="sp"></span>
         <a class="me" href="${me.role === 'teacher' ? '#m-profile' : '#s-profile'}" title="Профиль мен баптаулар">${av(accName(acc), Math.max(0, ACCOUNTS.indexOf(acc)), '', (me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id))?.color)}<div>${esc(accName(acc))}<small>${acc.sub}</small></div></a>
         ${themeBtn()}<button class="out" data-act="logout">Шығу</button></header>
       <nav class="nav" aria-label="Мәзір">${links}${extraNav}</nav>
@@ -166,7 +168,7 @@
   function acctCard(sid) {
     const st = P.student(S, sid), vc = P.clubIdsOf(S, sid).includes('v');
     const gh = st.github ? `<span class="chip ok">GitHub · ${esc(st.github)}</span>` : vc ? '<button class="chip w" data-act="ghlink" style="border:0">GitHub байланыспаған</button>' : '';
-    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · Joba X аккаунты</small><div class="acct-ch"><span class="chip b">Joba X ✓</span>${gh}</div></div></div>`;
+    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · JOBA X аккаунты</small><div class="acct-ch"><span class="chip b">JOBA X ✓</span>${gh}</div></div></div>`;
   }
 
   // Барлық оқушыға ортақ мәзір: компьютерде де, телефонда да сол ретпен.
@@ -428,7 +430,7 @@
     const link = (kind, label, mark, val) => `<div class="li">${mark}<div class="t">${label}<small>${val ? 'Байланысқан: ' + esc(val) : 'Байланыспаған'}</small></div>${val ? `<button class="btn g sm" data-act="unlink" data-k="${kind}">Ажырату</button>` : `<button class="btn sm" data-act="link" data-k="${kind}">Байланыстыру</button>`}</div>`;
     const hero = `<div class="hello hero prof-hero">${av(p.name, idx, 'xl', p.color)}<div class="hero-t"><span class="k">${sub}</span><h3>${esc(p.name)}</h3>${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : '<p class="k">Өзіңіз туралы қысқаша жазыңыз.</p>'}${skills ? `<div class="skills">${skills}</div>` : ''}</div><span class="sp"></span><button class="btn" data-act="editprof">${ic('user')}Профильді өңдеу</button></div>`;
     const links = `<div class="c s6"><h4>Байланысқан аккаунттар</h4>
-      <div class="li"><img class="mark sm" src="img/logo.svg" alt=""><div class="t">Joba X<small>${isT ? 'Мұғалім аккаунты' : 'Логин: ' + esc(P.loginOf(p))}</small></div><span class="chip ok">негізгі</span></div>
+      <div class="li"><img class="mark sm" src="img/logo.svg" alt=""><div class="t">JOBA X<small>${isT ? 'Мұғалім аккаунты' : 'Логин: ' + esc(P.loginOf(p))}</small></div><span class="chip ok">негізгі</span></div>
       ${link('github', 'GitHub', `<span class="lic">${ic('gh')}</span>`, p.github)}${link('classflow', 'ClassFlow', `<span class="lic">${cfMark}</span>`, p.classflow)}
       <p class="k" style="margin:10px 0 0">${isT ? 'GitHub арқылы VibeCoders-тегі PR-ларды көресіз.' : 'GitHub VibeCoders тапсырмалары үшін, ClassFlow сабақ платформасымен бірге кіру үшін керек.'} Демо: нақты нұсқада байланыс GitHub пен ClassFlow-дың өз беті арқылы болады.</p></div>`;
     const seg = (name, val, opts) => `<div class="seg">${opts.map(([v, t]) => `<button type="button" data-act="setting" data-n="${name}" data-v="${v}" aria-pressed="${val === v}">${t}</button>`).join('')}</div>`;
@@ -520,7 +522,7 @@
     const parts = location.hash.replace(/^#/, '').split('-').filter((x) => x && x !== 'login');
     if (DB && S === undefined) { app.innerHTML = '<div class="login"><p>Жүктелуде…</p></div>'; return; }
     if (DB && uid && !me) { app.innerHTML = `<div class="login"><h1>Аккаунт әлі қосылмаған</h1><p>Мұғаліміңіз сізді үйірмеге қосқаннан кейін кіре аласыз.</p><button class="btn g" data-act="logout">Шығу</button></div>`; return; }
-    if (!me) { app.innerHTML = viewLogin(); document.title = 'Joba X · Кіру'; return; }
+    if (!me) { app.innerHTML = viewLogin(); document.title = 'JOBA X · Кіру'; return; }
     if (!parts.length) { location.replace(home()); return; }
     const [a, b, c] = parts;
     let nav, body;
@@ -536,7 +538,7 @@
       nav = teacherNav(); body = viewClub(b, c);
     } else { location.replace(home()); return; }
     app.innerHTML = shell(nav.items, body, nav.extra);
-    document.title = 'Joba X';
+    document.title = 'JOBA X';
   }
 
   // ---------- әрекеттер ----------
