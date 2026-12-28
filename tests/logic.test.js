@@ -167,4 +167,11 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
   assert.ok(P.addAchievement(T, 's1', { title: 'OPE-3', result: '5-орын', year: 1999, level: 'республика', clubId: 'o' }).error, 'жыл');
   assert.ok(P.addAchievement(T, 's1', { title: 'OPE-3', result: '5-орын', year: 2026, level: 'республика', clubId: 'o' }).id);
   assert.ok(P.achievementsOf(T, 's1').some((a) => a.result === '5-орын'));
+  // Kanban бағандары мен бақылау тақтасы
+  { const S2 = seed(); const b = P.taskBoard(S2, 's1');
+    assert.strictEqual(b.cols.todo.length + b.cols.review.length + b.cols.done.length, b.list.length, 'әр тапсырма бір бағанда');
+    assert.ok(P.taskBoard(S2, 's1', 'team').list.every((t) => t.kind === 'team') && P.taskBoard(S2, 's1', 'mine').list.every((t) => t.kind !== 'team'));
+    const m = P.monitor(S2, ['o']); assert.ok(m.some((r) => r.sid === 's5' && r.behind), 's5 артта қалып жатыр (қатысу 0%)');
+    assert.ok(m.every((r, i) => i === 0 || m[i - 1].behind >= r.behind), 'артта қалғандар жоғарыда');
+    assert.ok(P.monitor(S2, ['o'], 't7').every((r) => ['s7', 's8'].includes(r.sid)), 'команда сүзгісі'); }
 }

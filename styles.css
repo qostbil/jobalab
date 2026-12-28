@@ -263,3 +263,21 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ghs{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu)}.ghs b{color:var(--ink)}
 .ghp2{display:flex;align-items:center;gap:4px}.ghp2 .k{margin-left:6px}
 .repos{display:flex;flex-wrap:wrap;gap:4px 14px}
+/* тапсырмалар: Kanban мен күнтізбе */
+.kcol{display:grid;align-content:start;gap:8px}
+.kcard{display:flex;gap:10px;align-items:flex-start;background:var(--card2);border:1px solid var(--li);border-radius:12px;padding:10px}
+.kcard .t{display:grid;gap:2px}.kcard small{color:var(--mu);font-size:12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-h{font-size:11px;color:var(--mu);font-weight:600;text-align:center;padding:4px 0}
+.cal-d{min-height:74px;border:1px solid var(--li);border-radius:10px;padding:4px 5px;display:grid;align-content:start;gap:3px;font-size:11px}
+.cal-d>span{color:var(--mu);font-weight:600}.cal-d.today{border-color:var(--b)}.cal-d.today>span{color:var(--b)}
+.cal-d em{font-style:normal;border-left:3px solid;padding-left:4px;background:var(--su);border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:640px){.cal-d{min-height:52px}.cal-d em{font-size:0;height:6px;padding:0}}
+.proj .more{display:inline-block;margin-top:8px;font-weight:600;font-size:13px;text-decoration:none}
+/* мұғалімнің бақылау тақтасы */
+.mon .tbl{overflow-x:auto}.mon table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.mon th{text-align:left;color:var(--mu);font-weight:600;font-size:11px;padding:6px 8px;border-bottom:1px solid var(--li)}
+.mon td{padding:8px;border-bottom:1px solid var(--li)}
+.mon tr.behind td{background:color-mix(in srgb,var(--warn) 7%,transparent)}
+.mon .bad{color:var(--warn)}
+.mon select{min-width:160px}

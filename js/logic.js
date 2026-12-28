@@ -292,6 +292,30 @@
     S.projects.push(p);
     return { id: p.id };
   }
+  // Тапсырмалар: Kanban бағандары мен сүзгі (Менікі = жеке, Команданікі = командалық)
+  const KANBAN = { todo: 'todo', late: 'todo', redo: 'todo', submitted: 'review', checked: 'done' };
+  function taskBoard(S, sid, filter = 'all') {
+    const list = tasksFor(S, sid).filter((t) => filter === 'all' || (filter === 'team' ? t.kind === 'team' : t.kind !== 'team'));
+    const cols = { todo: [], review: [], done: [] };
+    for (const t of list) cols[KANBAN[taskState(S, t, sid)]].push(t);
+    return { list, cols };
+  }
+  // Мұғалімнің бақылау тақтасы: кім белсенді, кім артта қалып жатыр
+  function monitor(S, clubIds, teamId) {
+    const teams = S.teams.filter((t) => clubIds.includes(t.clubId) && (!teamId || t.id === teamId));
+    const ids = [...new Set(teams.flatMap((t) => t.memberIds))];
+    const projs = [...(S.projects || []), ...(S.firstWorks || []).map((f) => ({ memberIds: [f.studentId], gh: f.gh }))];
+    return ids.map((sid) => {
+      const tasks = tasksFor(S, sid).filter((t) => clubIds.includes(t.clubId));
+      const st = tasks.map((t) => taskState(S, t, sid));
+      const done = st.filter((x) => x === 'checked' || x === 'submitted').length, late = st.filter((x) => x === 'late').length;
+      const gh = projs.filter((x) => x.gh && x.memberIds?.includes(sid)).map((x) => x.gh);
+      const dates = [...tasks.map((t) => t.subs[sid]?.at), ...S.solves.filter((x) => x.studentId === sid).map((x) => x.date), ...gh.map((g) => g.last.date), ...S.attendance.filter((a) => a.marks[sid] && a.marks[sid] !== 'a').map((a) => a.date)].filter(Boolean).sort();
+      const last = dates[dates.length - 1] || null, att = attendanceStats(S, sid).pct;
+      const why = [late && `${late} тапсырма кешікті`, att !== null && att < 70 && `қатысу ${att}%`, (!last || daysFrom(last) < -7) && (last ? `${-daysFrom(last)} күн белсенді емес` : 'әлі белсенділік жоқ')].filter(Boolean);
+      return { sid, done, total: tasks.length, late, commits: gh.reduce((n, g) => n + g.commits, 0), prs: gh.reduce((n, g) => n + g.prs, 0), last, att, behind: why.length > 0, why };
+    }).sort((a, b) => b.behind - a.behind || b.late - a.late);
+  }
   // Жобалар бөлімінің үш қойындысы
   const projectsMine = (S, sid) => projectsFor(S, sid).filter((x) => !x.teamId && x.ownerId === sid);
   const projectsTeam = (S, sid) => projectsFor(S, sid).filter((x) => x.teamId);
@@ -412,7 +436,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery,
+    projectsMine, projectsTeam, gallery, taskBoard, monitor,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;

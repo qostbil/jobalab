@@ -30,3 +30,13 @@ assert.ok(prof.includes('English · кейін') && prof.includes('Русски�
 assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html.includes('sethome'), 'ашылатын бет баптауы алынды');
 const gal = boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html;
 assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JOBA X ішінде қазақша');
+// Тапсырмалардың үш көрінісі, жоба беті, командалар, мұғалімнің бақылау тақтасы
+const tk = boot({ role: 'student', id: 's1' }, '#s-tasks').html;
+assert.ok(tk.includes('Істеу керек') && tk.includes('Тексеруде') && tk.includes('data-act="tview"') && tk.includes('data-act="tfilter"'), 'Kanban және сүзгі');
+const pp = boot({ role: 'student', id: 's1' }, '#s-project-p1').html;
+assert.ok(pp.includes('Робот жолының симуляторы') && pp.includes('data-act="ptab"') && pp.includes('Команда · 3'), 'жоба беті және команда қойындысы');
+assert.ok(boot({ role: 'student', id: 's1' }, '#s-project-zz').html.includes('Жоба табылмады'));
+assert.ok(boot({ role: 'student', id: 's1' }, '#s-team').html.includes('Ортақ жобалар'), 'Командам бөлімінде ортақ жобалар');
+assert.ok(boot({ role: 'student', id: 's1' }, '#s-profile').html.includes('Командаларым'), 'профильде командалар');
+const mon = boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html;
+assert.ok(mon.includes('Бақылау тақтасы') && mon.includes('артта қалып жатыр') && mon.includes('data-act="monclub"'), 'мұғалімнің бақылау тақтасы');
