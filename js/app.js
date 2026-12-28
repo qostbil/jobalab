@@ -248,7 +248,7 @@
   }
 
   // Тапсырмалар: үш көрініс (Kanban, тізім, күнтізбе) және Менікі / Команданікі / Барлығы сүзгісі
-  const segBtns = (act, cur, opts) => `<div class="seg">${opts.map(([v, t, i]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${i ? ic(i) : ''}${t}</button>`).join('')}</div>`;
+  const segBtns = (act, cur, opts) => `<div class="seg vs">${opts.map(([v, t, i]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${i ? ic(i) : ''}${t}</button>`).join('')}</div>`;
   function taskRow(t, sid) {
     const st = P.taskState(S, t, sid), canSend = st === 'todo' || st === 'late' || st === 'redo';
     const act = t.source === 'github' ? ghLink(t, P.subOf(S, t, sid)) : canSend ? `<button class="btn sm" data-act="send" data-t="${t.id}">Жіберу</button>` : '';

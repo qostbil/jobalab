@@ -281,3 +281,6 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .mon tr.behind td{background:color-mix(in srgb,var(--warn) 7%,transparent)}
 .mon .bad{color:var(--warn)}
 .mon select{min-width:160px}
+.seg.vs{display:inline-flex;width:auto;max-width:100%;overflow-x:auto}
+.seg.vs button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;white-space:nowrap}
+.seg.vs button .i{width:15px;height:15px}
