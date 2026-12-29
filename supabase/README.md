@@ -2,6 +2,7 @@
 
 ## Не бар
 
+- `migrations/003_projects.sql` — жобалар кестесі (`pbl_projects`), оның оқу рұқсаттары және `pbl_add_project`; алғашқы жұмыстарға GitHub деректері бағаны. Әлі қолданылған жоқ.
 - `migrations/001_pbl.sql` — 17 кесте (бәрі `pbl_` деп басталады, сондықтан бар жобадағы кестелерге тимейді), RLS және 18 өзгерту функциясы.
 - `seed_clubs.sql` — үш үйірме (жеке дерек жоқ).
 - `bootstrap_teacher.sql` — алғашқы мұғалімді қосу үлгісі.
@@ -25,7 +26,7 @@
 
 ## Іске қосу (рұқсаттан кейін)
 
-1. Миграция: `migrations/001_pbl.sql`, сосын `seed_clubs.sql`.
+1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, сосын `seed_clubs.sql`.
 2. Сервер функциясы: `functions/pbl-create-student` (JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
 3. Алғашқы мұғалім: `bootstrap_teacher.sql`.
 4. `js/config.js` ішіне жобаның URL-і мен publishable кілтін жазу. Service role кілті сайтқа ешқашан жазылмайды.
@@ -34,5 +35,5 @@
 
 ```
 createdb pbltest
-psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f tests/rls_test.sql
+psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f tests/rls_test.sql
 ```

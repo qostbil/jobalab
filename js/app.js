@@ -705,7 +705,10 @@
         <label>Сайттың сілтемесі (болса)<input name="url" type="url" placeholder="https://..."></label>`, 'Қосу',
         (f) => { const team = f.get('team'), vis = f.get('vis') === 'team' && !team ? 'lyceum' : f.get('vis');
           const r = P.addProject(S, me.id, { title: f.get('title'), desc: f.get('desc'), url: f.get('url'), teamId: team, clubId: team ? '' : f.get('club'), visibility: vis, memberIds: f.getAll('m'), repo: f.get('repo') });
-          if (r.error) return toast(r.error); busy('Жоба жүктеліп жатыр', () => toast('Жоба қосылды', true)); }); },
+          if (r.error) return toast(r.error);
+          const np = S.projects.find((x) => x.id === r.id);
+          sync('add_project', { p_id: np.id, p_title: np.title, p_desc: np.desc, p_url: np.url, p_team: np.teamId || '', p_club: np.clubId || '', p_visibility: np.visibility, p_members: np.memberIds, p_repo: np.repo });
+          busy('Жоба жүктеліп жатыр', () => toast('Жоба қосылды', true)); }); },
     authtab: (el) => { loginTab = el.dataset.v; render(); },
     // Демо кіру: логин дайын оқушыға сәйкес келсе, сол оқушы болып кіреді.
     demoin: (f) => { const st = P.findByLogin(S, f.get('login'));

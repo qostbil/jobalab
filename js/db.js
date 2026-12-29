@@ -2,7 +2,7 @@
 (function (root) {
   const TABLES = ['pbl_people', 'pbl_clubs', 'pbl_club_teachers', 'pbl_teams', 'pbl_team_members', 'pbl_sessions', 'pbl_competitions',
     'pbl_registrations', 'pbl_tasks', 'pbl_submissions', 'pbl_level_work', 'pbl_ai_checks', 'pbl_attendance', 'pbl_solves',
-    'pbl_progress', 'pbl_reminders', 'pbl_first_works'];
+    'pbl_progress', 'pbl_reminders', 'pbl_first_works', 'pbl_projects']; // pbl_projects: 003_projects.sql
   // null мәндерді алып тастайды: экран «жоқ» дегенді undefined деп күтеді.
   const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const by = (rows, key) => rows.reduce((m, x) => ((m[x[key]] ||= []).push(x), m), {});
@@ -30,7 +30,9 @@
       vcLevel: Object.fromEntries(r.pbl_people.filter((p) => p.role === 'student').map((p) => [p.id, p.vc_level])),
       levelWork: Object.fromEntries(r.pbl_level_work.map((w) => [w.student_id, clean({ url: w.url, prompt: w.prompt, status: w.status, at: w.at, ai: w.ai,
         score: w.score, comment: w.comment, respScore: w.resp_score, respComment: w.resp_comment })])),
-      firstWorks: r.pbl_first_works.map((f) => ({ studentId: f.student_id, title: f.title, url: f.url })),
+      firstWorks: r.pbl_first_works.map((f) => clean({ studentId: f.student_id, title: f.title, url: f.url, gh: f.gh })),
+      projects: (r.pbl_projects || []).map((x) => clean({ id: x.id, ownerId: x.owner_id, teamId: x.team_id, clubId: x.club_id, title: x.title, desc: x.descr || '',
+        url: x.url || '', visibility: x.visibility, memberIds: x.member_ids || [], repo: x.repo, gh: x.gh })),
       aiChecks: r.pbl_ai_checks.map((c) => ({ studentId: c.student_id, date: c.date })),
       attendance: r.pbl_attendance.map((a) => ({ id: a.id, teamId: a.team_id, date: a.date, by: a.by, status: a.status, marks: a.marks || {} })),
       solves: r.pbl_solves.map((s) => ({ studentId: s.student_id, date: s.date, topic: s.topic, site: s.site })),

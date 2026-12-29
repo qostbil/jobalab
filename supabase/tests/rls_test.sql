@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -87,9 +87,34 @@ select pbl_approve_pr('g1', :A);
 select pbl_merge_pr('g1', :A);
 do $$ begin assert (select merged from pbl_submissions where task_id = 'g1'); end $$;
 
+-- Жобалар (003_projects.sql): оқушы pbl_add_project арқылы ғана қосады, команда жобасын тек команда көреді
+reset role; set role authenticated;
+select pg_temp.as_user(:A);
+select pbl_add_project('p1', 'Бот', 'Telegram бот', null, null, 'o', 'lyceum', null, 'own');
+select pbl_add_project('p2', 'Ойын', '', 'https://a.github.io/game', 't8', null, 'team', array[:B, :C]::uuid[], 'org');
+select pg_temp.fails($q$ select pbl_add_project('p3', 'x', '', null, 'fll', null, 'lyceum', null, 'org') $q$);  -- бөтен команда
+select pg_temp.fails($q$ select pbl_add_project('p4', 'x', '', null, null, 'r', 'lyceum', null, 'org') $q$);    -- бөтен үйірме
+select pg_temp.fails($q$ select pbl_add_project('p5', 'x', '', null, null, 'o', 'team', null, 'org') $q$);      -- жеке жоба «команда» түрінде емес
+select pg_temp.fails($q$ select pbl_add_project('p6', 'x', '', 'http://a.b', null, 'o', 'lyceum', null, 'org') $q$);  -- тек https
+select pg_temp.fails($q$ insert into pbl_projects (id, owner_id, title) values ('p7', auth.uid(), 'x') $q$);   -- кестеге тікелей жазу жоқ
+do $$ begin
+  assert (select member_ids from pbl_projects where id = 'p2') @> array['00000000-0000-0000-0000-0000000000b1'::uuid, '00000000-0000-0000-0000-0000000000b2'::uuid], 'командалас мүше болады';
+  assert not ((select member_ids from pbl_projects where id = 'p2') @> array['00000000-0000-0000-0000-0000000000b3'::uuid]), 'командада жоқ адам мүше емес';
+  assert (select club_id from pbl_projects where id = 'p2') = 'o', 'команда жобасының үйірмесі командадан алынады';
+end $$;
+select pg_temp.as_user(:C);
+do $$ begin
+  assert (select count(*) from pbl_projects where id = 'p1') = 1, 'лицей жобасын бәрі көреді';
+  assert (select count(*) from pbl_projects where id = 'p2') = 0, 'команда жобасын бөтен оқушы көрмейді';
+end $$;
+select pg_temp.as_user(:T1);
+select pg_temp.fails($q$ select pbl_add_project('p8', 'x', '', null, null, 'o', 'lyceum', null, 'org') $q$);  -- мұғалім оқушы жобасын қоспайды
+do $$ begin assert (select count(*) from pbl_projects where id = 'p2') = 1, 'мұғалім өз үйірмесінің команда жобасын көреді'; end $$;
+
 -- Кірмеген адам ештеңе көрмейді
 reset role; set role anon;
 select pg_temp.fails($q$ select count(*) from pbl_people $q$);
 select pg_temp.fails($q$ select pbl_add_solve('x', 'y') $q$);
+select pg_temp.fails($q$ select count(*) from pbl_projects $q$);
 reset role;
 \echo 'RLS тексерісі өтті'

@@ -79,7 +79,9 @@ function toRows(S) {
     pbl_solves: S.solves.map((x) => ({ student_id: x.studentId, date: x.date, topic: x.topic, site: x.site })),
     pbl_progress: Object.entries(S.progress).flatMap(([sid, m]) => Object.entries(m).map(([topic, pct]) => ({ student_id: sid, topic, pct }))),
     pbl_reminders: S.reminders.map((r) => ({ task_id: r.taskId, student_id: r.studentId, by: r.by, date: r.date })),
-    pbl_first_works: S.firstWorks.map((f) => ({ student_id: f.studentId, title: f.title, url: f.url })),
+    pbl_first_works: S.firstWorks.map((f) => ({ student_id: f.studentId, title: f.title, url: f.url, gh: f.gh || null })),
+    pbl_projects: (S.projects || []).map((x) => ({ id: x.id, owner_id: x.ownerId, team_id: x.teamId, club_id: x.clubId, title: x.title, descr: x.desc,
+      url: x.url || null, visibility: x.visibility, member_ids: x.memberIds, repo: x.repo, gh: x.gh || null })),
   };
 }
 const rows = toRows(seed());
