@@ -299,3 +299,39 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .step .t{display:grid;gap:4px}.step p{margin:0}.step .do{background:var(--su);border-radius:10px;padding:8px 10px;font-size:13px}
 .step.locked b{color:var(--mu)}.step .btn{justify-self:start;margin-top:4px}
 .lockbox{display:flex;gap:12px;align-items:center}.lockbox>.i{width:26px;height:26px;color:var(--mu)}.lockbox.open>.i{color:var(--ok)}
+
+/* деңгей нұсқаулығы: практикалық тапсырма + 3 модуль × «Көр, Түсін, Тексер, Жаса» */
+.g-lv{display:grid;gap:12px;align-content:start}
+.g-task{display:grid;gap:6px;background:var(--su);border-radius:14px;padding:12px 14px}.g-task .btn{justify-self:start;margin-top:34px}
+.g-guide{display:grid;gap:10px;border-top:1px solid var(--li);padding-top:12px}.g-guide h4{margin:0}
+.g-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.g-mod{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid var(--li);background:var(--card2);color:var(--ink);font-size:13px;font-weight:600}
+.g-mod span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--su);font-size:12px}
+.g-mod.on{border-color:var(--lc);box-shadow:inset 3px 0 0 var(--lc)}.g-mod.on span{background:var(--lc);color:var(--onl)}
+.g-stp{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.g-stp button{display:flex;gap:6px;align-items:center;justify-content:center;padding:8px 4px;border-radius:12px;border:1px solid var(--li);background:var(--su);color:var(--mu);font-weight:600;font-size:13px}
+.g-stp button[aria-selected=true]{background:var(--lc);color:var(--onl);border-color:var(--lc)}
+.g-see{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:center}
+.g-dw{background:var(--su);border-radius:14px;padding:6px}
+.dia{width:100%;height:auto;display:block}
+.dia .bx{fill:var(--card);stroke:var(--li);stroke-width:1.5}.dia .bx2,.dia .bar{fill:var(--card2);stroke:var(--li)}.dia .url{fill:var(--su);stroke:var(--li)}.dia .mu{fill:var(--li)}
+.dia .acc{fill:var(--lc)}.dia .acc2{fill:color-mix(in srgb,var(--lc) 22%,var(--card));stroke:var(--lc);stroke-width:1.5}
+.dia .ln,.dia .ln2,.dia .ln3{fill:none;stroke:var(--mu);stroke-width:1.6}.dia .ln2{stroke:var(--lc);stroke-dasharray:5 4}.dia .ln3{stroke-width:3}
+.dia .ar{marker-end:url(#ar)}.dia .arh{fill:var(--mu)}
+.dia text{font:13px Inter,sans-serif;fill:var(--ink)}.dia .tb{font-weight:700}.dia .tm{fill:var(--mu);font-size:12px}
+.dia .z{transition:opacity .3s}
+.g-dw[data-z="0"] .z:not(.z0),.g-dw[data-z="1"] .z:not(.z1),.g-dw[data-z="2"] .z:not(.z2){opacity:.28}
+.g-pts{margin:0;padding:0;list-style:none;counter-reset:p;display:grid;gap:8px}
+.g-pts li{counter-increment:p;display:flex;gap:10px;align-items:flex-start;background:var(--su);border-radius:12px;padding:9px 11px;font-weight:500}
+.g-pts li::before{content:counter(p);flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--lc);color:var(--onl);font-weight:700;font-size:12px}
+.g-gl{color:var(--mu);font-size:12.5px}
+.g-und{display:flex;gap:14px;align-items:center}
+.g-bub{background:var(--su);border-radius:16px;padding:12px 14px;flex:1}.g-bub p{margin:0 0 6px}.g-ana{font-weight:600;font-size:15px}
+.masc.g-big{width:110px;height:110px;flex:none}.masc.g-sm{width:40px;height:40px;flex:none}
+.g-quiz{display:grid;gap:8px}
+.g-opt{display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--li);background:var(--card2);color:var(--ink)}
+.g-opt span{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none;background:var(--su);font-weight:700}
+.g-opt.right{border-color:var(--ok);background:var(--ok2)}.g-opt.wrong{border-color:var(--bad);opacity:.8}
+.g-fb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:10px 12px;background:var(--su)}
+.g-fb.ok{background:var(--ok2)}.g-fb.bad{background:var(--warn2)}.g-fb>.i{color:var(--ok)}
+@media (max-width:760px){.g-see{grid-template-columns:1fr}.g-mods{grid-template-columns:1fr}.g-stp button .i{display:none}.g-und{flex-direction:column;text-align:center}}

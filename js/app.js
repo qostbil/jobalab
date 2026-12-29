@@ -17,10 +17,10 @@
   let uid = null;
   let loginTab = 'in';
   const draft = {}; // жауапты оқушының сақталмаған белгілері, teamId → marks
-  const ui = { tview: 'kanban', tfilter: 'all', ptab: 'over', mclub: '', mteam: '', lvl: 0 }; // көрініс таңдаулары (сақталмайды)
+  const ui = { tview: 'kanban', tfilter: 'all', ptab: 'over', mclub: '', mteam: '', lvl: 0, gmod: 0, gstg: 0, gans: null }; // көрініс таңдаулары (сақталмайды)
 
   function load() {
-    try { const s = JSON.parse(store.get(KEY)); if (s && s.version === 4) return s; } catch (e) { /* бүлінген болса, жаңадан */ }
+    try { const s = JSON.parse(store.get(KEY)); if (s && s.version === 5) return s; } catch (e) { /* бүлінген болса, жаңадан */ }
     return window.PBL_SEED();
   }
   const save = () => { if (!DB) store.set(KEY, JSON.stringify(S)); };
@@ -54,6 +54,8 @@
     chk: '<path d="M4 12l5 5 11-11"/>', plus: '<path d="M12 5v14M5 12h14"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     proj: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8M12 18v3"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', bulb: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
+    help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     reload: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>', home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
     gh: '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.6-1.4 5.6-6a4.7 4.7 0 0 0-1.3-3.2 4.4 4.4 0 0 0-.1-3.2s-1-.3-3.3 1.3a11.3 11.3 0 0 0-6 0C6.8 2.6 5.8 2.9 5.8 2.9a4.4 4.4 0 0 0-.1 3.2A4.7 4.7 0 0 0 4.4 9.3c0 4.6 2.9 5.7 5.6 6a3 3 0 0 0-.8 2.3V21"/>', users: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4.2 4-6.5 8-6.5s7.2 2.3 8 6.5"/>',
@@ -256,18 +258,35 @@
     return { st, act, sub: `${taskSub(t, sid)} · мерзімі ${dmy(t.due)}` };
   }
   // VibeCoders деңгейлері: әр деңгейде ретімен орындалатын қадамдар, әрқайсысы шағын сабақ
+  // Деңгейлер: өту үшін практикалық тапсырма жеткілікті; нұсқаулықта (3 модуль × 4 қадам) үйренетін бәрі бар.
+  const GSTG = [['Көр', 'eye'], ['Түсін', 'bulb'], ['Тексер', 'help'], ['Жаса', 'task']];
+  const gloss = (t) => esc(t).replace(/\[([^\]]+)\]/g, '<span class="g-gl">[$1]</span>');
+  function guideStage(L, G, m) {
+    const M = G.mods[m], st = L.steps[m];
+    if (ui.gstg === 0) return `<div class="g-see"><div class="g-dw" data-z="${m}">${G.svg()}</div><ol class="g-pts">${M.pts.map((x) => `<li><span>${gloss(x)}</span></li>`).join('')}</ol></div>`;
+    if (ui.gstg === 1) return `<div class="g-und">${masc(G.pose, 'g-big')}<div class="g-bub"><p class="g-ana">${esc(M.ana)}</p><p>${esc(st.lesson)}</p></div></div>`;
+    if (ui.gstg === 2) { const [q, opts, ok] = M.q, a = ui.gans;
+      return `<div class="g-quiz"><b>${esc(q)}</b>${opts.map((o, i) => `<button type="button" class="g-opt ${a === null ? '' : i === ok ? 'right' : i === a ? 'wrong' : ''}" data-act="gans" data-v="${i}" ${a === null ? '' : 'disabled'}><span>${'АӘБ'[i]}</span>${esc(o)}</button>`).join('')}
+        ${a === null ? '' : a === ok ? `<div class="g-fb ok">${masc('jump', 'g-sm')}<span><b>Дұрыс!</b> Келесі қадамға өте бер.</span></div>` : `<div class="g-fb bad">${masc('thinking', 'g-sm')}<span><b>Тағы ойланып көр.</b> «Көр» қадамындағы сызбаға қайта қарашы.</span><button type="button" class="btn g sm" data-act="gretry">Қайта көру</button></div>`}</div>`; }
+    return `<div class="g-fb">${masc('checklist', 'g-sm')}<span><span class="k">Жаттығу</span><br><b>${esc(st.do)}</b></span></div>`;
+  }
   function levelsView(sid) {
-    const lv = P.levelProgress(S, sid), cur = lv.find((l) => l.done < l.steps.length), all = !cur;
+    const lv = P.levelProgress(S, sid), cur = lv.find((l) => l.state === 'current'), all = P.allLevelsDone(S, sid);
     const pick = lv.find((l) => l.n === ui.lvl) || cur || lv[lv.length - 1];
-    const side = lv.map((l) => { const full = l.done === l.steps.length, now = l === cur;
-      return `<button type="button" class="lvl ${l === pick ? 'on' : ''} ${full ? 'ok' : now ? 'now' : 'off'}" data-act="lvl" data-v="${l.n}"><b>${full ? '✓' : l.n}</b><span>${esc(l.title)}<small>${l.done}/${l.steps.length} қадам</small></span></button>`; }).join('');
-    const steps = pick.steps.map((x, i) => `<div class="step ${x.state}"><div class="sn">${x.state === 'done' ? '✓' : x.state === 'locked' ? ic('lock') : i + 1}</div><div class="t"><b>${esc(x.t)}</b>
-      ${x.state === 'locked' ? '<small>Алдыңғы қадамды орындағанда ашылады</small>' : `<p>${esc(x.lesson)}</p><div class="do"><span class="k">Тапсырма:</span> ${esc(x.do)}</div>`}
-      ${x.state === 'current' ? `<button class="btn sm" data-act="stepdone" data-v="${x.id}">${ic('chk')}Орындадым</button>` : ''}</div></div>`).join('');
-    const teamBox = `<div class="c s12 lockbox ${all ? 'open' : ''}">${ic(all ? 'users' : 'lock')}<div><b>Команда тапсырмалары</b><div class="k">${all ? 'Барлық деңгей бітті: команда тапсырмалары ашылды.' : 'Алдымен жүйенің тапсырмалары: 9 деңгейдің барлық қадамын бітіргенде команда тапсырмалары ашылады.'}</div></div></div>`;
+    const G = (window.PBL_GUIDE || [])[pick.n - 1], m = Math.min(ui.gmod, 2);
+    const side = lv.map((l) => `<button type="button" class="lvl ${l === pick ? 'on' : ''} ${l.state === 'done' ? 'ok' : l.state === 'current' ? 'now' : 'off'}" data-act="lvl" data-v="${l.n}"><b>${l.state === 'done' ? '✓' : l.n}</b><span>${esc(l.title)}<small>${l.state === 'done' ? 'Өтті' : l.state === 'current' ? 'Қазір осы деңгей' : 'Жабық'}</small></span></button>`).join('');
+    const task = pick.state === 'done' ? `<div class="g-fb ok">${ic('chk')}<span><b>Деңгей өтілді.</b>${pick.work ? ` Жұмысың: ${extLink(pick.work.url)} · ${dmy(pick.work.at)}` : ''}</span></div>`
+      : pick.state === 'current' ? `<button class="btn" data-act="lvldone" data-v="${pick.n}">${ic('chk')}Тапсырманы жіберу</button>`
+      : `<p class="k" style="margin:0">${ic('lock')} ${pick.n - 1}-деңгейдің тапсырмасын жібергенде ашылады. Нұсқаулықты қазір де оқуға болады.</p>`;
+    const guide = G ? `<div class="g-guide" style="--lc:${G.col}"><h4>Нұсқаулық <span class="k">· үйренгің келсе, бәрі осында</span></h4>
+      <div class="g-mods">${pick.steps.map((x, i) => `<button type="button" class="g-mod ${i === m ? 'on' : ''}" data-act="gmod" data-v="${i}"><span>${i + 1}</span>${esc(x.t)}</button>`).join('')}</div>
+      <div class="g-stp" role="tablist">${GSTG.map(([n, k], i) => `<button type="button" role="tab" aria-selected="${i === ui.gstg}" data-act="gstg" data-v="${i}">${ic(k)}${n}</button>`).join('')}</div>
+      <div class="g-body">${guideStage(pick, G, m)}</div>
+      <div class="row-c" style="gap:8px">${ui.gstg > 0 ? `<button type="button" class="btn g sm" data-act="gstg" data-v="${ui.gstg - 1}">Артқа</button>` : ''}<span class="sp"></span>${ui.gstg < 3 ? `<button type="button" class="btn g sm" data-act="gstg" data-v="${ui.gstg + 1}">${['Түсіндірмеге', 'Тексеруге', 'Жаттығуға'][ui.gstg]} →</button>` : m < 2 ? `<button type="button" class="btn g sm" data-act="gmod" data-v="${m + 1}">Келесі модуль →</button>` : ''}</div></div>` : '';
+    const teamBox = `<div class="c s12 lockbox ${all ? 'open' : ''}">${ic(all ? 'users' : 'lock')}<div><b>Команда тапсырмалары</b><div class="k">${all ? 'Барлық деңгей бітті: команда тапсырмалары ашылды.' : 'Алдымен жүйенің тапсырмалары: 9 деңгейдің практикалық тапсырмасын орындағанда команда тапсырмалары ашылады.'}</div></div></div>`;
     return `<div class="c s4 lvls"><h4>VibeCoders деңгейлері</h4>${side}</div>
-      <div class="c s8"><h4>${pick.n}-деңгей: ${esc(pick.title)} <span class="chip ${pick.done === pick.steps.length ? 'ok' : 'b'}">${pick.done}/${pick.steps.length}</span></h4>
-      <div class="bar" style="margin-bottom:12px"><span style="width:${Math.round((pick.done / pick.steps.length) * 100)}%"></span></div>${steps}</div>${teamBox}`;
+      <div class="c s8 g-lv"><h4>${pick.n}-деңгей: ${esc(pick.title)} <span class="chip ${pick.state === 'done' ? 'ok' : pick.state === 'current' ? 'b' : ''}">${pick.state === 'done' ? 'өтті' : pick.state === 'current' ? 'қазір' : 'жабық'}</span></h4>
+      <div class="g-task"><span class="k">Деңгейден өту үшін</span><b>${esc(pick.make)}</b><span class="k">Үйренетінің: ${esc(pick.know)}</span>${task}</div>${guide}</div>${teamBox}`;
   }
   function viewStudentTasks(sid, view) {
     if (['kanban', 'list', 'cal', 'levels'].includes(view)) ui.tview = view; // #s-tasks-levels сияқты сілтеме
@@ -735,9 +754,17 @@
     setting: (el) => { const r = P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, el.dataset.n, el.dataset.v); if (!r.error) sync('set_setting', { p_name: el.dataset.n, p_value: String(el.dataset.v) }); save(); if (r.error) toast(r.error); render(); },
     retry: () => location.reload(),
     tview: (el) => { ui.tview = el.dataset.v; render(); },
-    lvl: (el) => { ui.lvl = Number(el.dataset.v); render(); },
-    stepdone: (el) => { const r = P.completeStep(S, me.id, el.dataset.v); save(); if (r.error) return toast(r.error);
-      if (r.levelUp) { ui.lvl = 0; toast(`${r.levelUp}-деңгей бітті! Келесі деңгей ашылды`, true); } else toast('Қадам орындалды', true); render(); },
+    lvl: (el) => { ui.lvl = Number(el.dataset.v); ui.gmod = 0; ui.gstg = 0; ui.gans = null; render(); },
+    gmod: (el) => { ui.gmod = Number(el.dataset.v); ui.gstg = 0; ui.gans = null; render(); },
+    gstg: (el) => { ui.gstg = Number(el.dataset.v); ui.gans = null; render(); },
+    gans: (el) => { ui.gans = Number(el.dataset.v); render(); },
+    gretry: () => { ui.gstg = 0; ui.gans = null; render(); },
+    lvldone: (el) => { const n = Number(el.dataset.v), L = P.levelProgress(S, me.id)[n - 1];
+      ask(`${n}-деңгейдің тапсырмасы`, `<p style="margin:0"><b>${esc(L.make)}</b></p><label>Жұмыстың сілтемесі<input name="url" type="url" required placeholder="https://..."></label><p class="k" style="margin:0">Тапсырманы жібергенде келесі деңгей ашылады.</p>`, 'Жіберу',
+        (f) => { const url = f.get('url').trim(), r = P.completeLevel(S, me.id, n, url); if (r.error) return toast(r.error);
+          // 1-деңгей жұмысы бұрынғыдай мұғалімнің тексеруіне де барады
+          if (n === 1 && P.submitLevelWork(S, me.id, url, '')) sync('submit_level_work', { p_url: url, p_prompt: '' });
+          ui.lvl = 0; ui.gmod = 0; ui.gstg = 0; toast(`${n}-деңгей өтілді! Келесі деңгей ашылды`, true); }); },
     tfilter: (el) => { ui.tfilter = el.dataset.v; render(); },
     ptab: (el) => { ui.ptab = el.dataset.v; render(); },
     pwd: () => toast('Демо: құпиясөзді нақты нұсқада өзгертесіз'),
