@@ -8,6 +8,7 @@
 - `seed_clubs.sql` — үш үйірме (жеке дерек жоқ).
 - `bootstrap_teacher.sql` — алғашқы мұғалімді қосу үлгісі.
 - `functions/pbl-create-student` — мұғалім оқушы қосқанда логин мен құпиясөз жасайтын сервер функциясы.
+- `functions/pbl-reset-password` — мұғалім өз үйірмесінің оқушысына жаңа құпиясөз береді (тексерулері `handler.mjs`-те, тесті `tests/functions.test.js`). Әлі орнатылған жоқ.
 - `tests/` — RLS тексерісі (жергілікті Postgres-те).
 
 ## Кім нені көреді
@@ -28,7 +29,7 @@
 ## Іске қосу (рұқсаттан кейін)
 
 1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, сосын `seed_clubs.sql`.
-2. Сервер функциясы: `functions/pbl-create-student` (JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
+2. Сервер функциялары: `functions/pbl-create-student` және `functions/pbl-reset-password` (екеуінде де JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
 3. Алғашқы мұғалім: `bootstrap_teacher.sql`.
 4. `js/config.js` ішіне жобаның URL-і мен publishable кілтін жазу. Service role кілті сайтқа ешқашан жазылмайды.
 

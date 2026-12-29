@@ -70,8 +70,10 @@
       return { S: toState(rows), me: roleOf(rows, uid) };
     },
     async call(fn, args) { fail((await sb.rpc('pbl_' + fn, args)).error); },
-    async createStudent(body) {
-      const { data, error } = await sb.functions.invoke('pbl-create-student', { body });
+    createStudent: (body) => API.fn('pbl-create-student', body),
+    resetPassword: (student) => API.fn('pbl-reset-password', { student }),
+    async fn(name, body) {
+      const { data, error } = await sb.functions.invoke(name, { body });
       if (error) { const msg = await error.context?.json?.().then((j) => j.error).catch(() => null); throw new Error(msg || error.message); }
       return data;
     },

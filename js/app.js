@@ -499,7 +499,7 @@
          <div class="c s8"><h4>Жарыстарға тіркеу <a href="#club-${cid}-comps">Барлығы</a></h4>${compTable(cid)}</div>
          <div class="c s4"><h4>Жауапты оқушылар <a href="#club-${cid}-resp">Басқару</a></h4>${teams.map((t) => `<div class="li">${avS(t.responsibleId)}<div class="t">${nm(t.responsibleId)}<small>${esc(t.name)}</small></div></div>`).join('')}</div>`;
     } else if (tab === 'students') {
-      body = (DB ? `<div class="c s12"><button class="btn" data-act="addstudent" data-club="${cid}">${ic('plus')}Оқушы қосу</button> <span class="k">Логин мен құпиясөзді сайт жасайды, оқушыға сіз бересіз.</span></div>` : '') + `<div class="c s12"><div class="tw"><table class="tbl"><thead><tr><th>Оқушы</th><th>Сынып</th><th>Команда</th>${cid === 'o' ? '<th>Деңгей</th><th>Есеп</th>' : ''}<th>Қатысу</th></tr></thead><tbody>${studs.map((s) => {
+      body = (DB ? `<div class="c s12"><button class="btn" data-act="addstudent" data-club="${cid}">${ic('plus')}Оқушы қосу</button> <button class="btn g" data-act="resetpw" data-club="${cid}">Жаңа құпиясөз</button> <span class="k">Логин мен құпиясөзді сайт жасайды, оқушыға сіз бересіз.</span></div>` : '') + `<div class="c s12"><div class="tw"><table class="tbl"><thead><tr><th>Оқушы</th><th>Сынып</th><th>Команда</th>${cid === 'o' ? '<th>Деңгей</th><th>Есеп</th>' : ''}<th>Қатысу</th></tr></thead><tbody>${studs.map((s) => {
         const st = P.student(S, s), at = P.attendanceStats(S, s), lv = P.level(S, s);
         return `<tr><td style="display:flex;gap:8px;align-items:center">${avS(s, 's')}${nm(s)}</td><td>${esc(st.cls)}</td><td>${teams.filter((t) => t.memberIds.includes(s)).map((t) => esc(t.name)).join(', ')}</td>${cid === 'o' ? `<td>${lv.name}</td><td>${lv.solved}</td>` : ''}<td>${at.pct ?? '—'}${at.pct != null ? '%' : ''}</td></tr>`;
       }).join('')}</tbody></table></div></div>`;
@@ -793,6 +793,11 @@
         (f) => DB.createStudent({ name: f.get('name').trim(), cls: f.get('cls').trim(), team: f.get('team'), login: f.get('login').trim().toLowerCase() })
           .then((x) => { ask('Оқушының кіру деректері', `<p>Логин: <b>${esc(x.login)}</b></p><p>Құпиясөз: <b>${esc(x.password)}</b></p><p class="k" style="margin:0">Құпиясөз тек қазір көрінеді, оқушыға беріңіз.</p>`, 'Түсіндім', () => {}); reload(); })
           .catch((e) => toast(e.message || 'Қосылмады'))); },
+    resetpw: (el) => { const ids = clubStudents(el.dataset.club);
+      ask('Оқушыға жаңа құпиясөз', `<label>Оқушы<select name="s">${ids.map((s) => `<option value="${s}">${nm(s)} · ${esc(P.student(S, s).cls)}</option>`).join('')}</select></label><p class="k" style="margin:0">Ескі құпиясөз бірден істемей қалады.</p>`, 'Жасау',
+        (f) => DB.resetPassword(f.get('s'))
+          .then((x) => ask('Жаңа құпиясөз', `<p>${nm(f.get('s'))}</p><p>Құпиясөз: <b>${esc(x.password)}</b></p><p class="k" style="margin:0">Құпиясөз тек қазір көрінеді, оқушыға беріңіз.</p>`, 'Түсіндім', () => {}))
+          .catch((e) => toast(e.message || 'Жасалмады'))); },
     regmany: (el) => { const c = S.competitions.find((x) => x.id === el.dataset.c);
       const elig = clubStudents(c.clubId).filter((s) => c.grades.includes(P.student(S, s).grade));
       ask(`${esc(c.title)}: тіркеу`, elig.map((s) => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="s" value="${s}" ${c.registered.includes(s) ? 'checked' : ''} style="min-height:auto">${nm(s)} · ${esc(P.student(S, s).cls)}</label>`).join('') || empty('Бұл сыныптарда үйірме оқушысы жоқ'), 'Сақтау',

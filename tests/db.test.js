@@ -33,6 +33,7 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
     const r = await bootDb({ id: 'T' }, h, fresh);
     assert.ok(!/undefined|NaN|\[object/.test(r.html), h + ': бос базада undefined');
   }
-  assert.ok((await bootDb({ id: 'T' }, '#club-o-students', fresh)).html.includes('Оқушы қосу'));
+  const studs = (await bootDb({ id: 'T' }, '#club-o-students', fresh)).html;
+  assert.ok(studs.includes('Оқушы қосу') && studs.includes('data-act="resetpw"'), 'базада оқушы қосу мен жаңа құпиясөз батырмалары');
   console.log('Барлық тексеріс өтті:', views.length, 'бет, демо және база режимі');
 })().catch((e) => { console.error(e); process.exit(1); });
