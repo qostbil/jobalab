@@ -2,10 +2,13 @@
 
 ## Не бар
 
+- `migrations/004_profile.sql` — профиль бағандары (өзі туралы, дағдылар, түс, ClassFlow, баптаулар, GitHub рұқсаттары), `pbl_achievements` және 5 өзгерту функциясы. Әлі қолданылған жоқ.
+- `migrations/003_projects.sql` — жобалар кестесі (`pbl_projects`), оның оқу рұқсаттары және `pbl_add_project`; алғашқы жұмыстарға GitHub деректері бағаны. Әлі қолданылған жоқ.
 - `migrations/001_pbl.sql` — 17 кесте (бәрі `pbl_` деп басталады, сондықтан бар жобадағы кестелерге тимейді), RLS және 18 өзгерту функциясы.
 - `seed_clubs.sql` — үш үйірме (жеке дерек жоқ).
 - `bootstrap_teacher.sql` — алғашқы мұғалімді қосу үлгісі.
 - `functions/pbl-create-student` — мұғалім оқушы қосқанда логин мен құпиясөз жасайтын сервер функциясы.
+- `functions/pbl-reset-password` — мұғалім өз үйірмесінің оқушысына жаңа құпиясөз береді (тексерулері `handler.mjs`-те, тесті `tests/functions.test.js`). Әлі орнатылған жоқ.
 - `tests/` — RLS тексерісі (жергілікті Postgres-те).
 
 ## Кім нені көреді
@@ -25,8 +28,8 @@
 
 ## Іске қосу (рұқсаттан кейін)
 
-1. Миграция: `migrations/001_pbl.sql`, сосын `seed_clubs.sql`.
-2. Сервер функциясы: `functions/pbl-create-student` (JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
+1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, сосын `seed_clubs.sql`.
+2. Сервер функциялары: `functions/pbl-create-student` және `functions/pbl-reset-password` (екеуінде де JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
 3. Алғашқы мұғалім: `bootstrap_teacher.sql`.
 4. `js/config.js` ішіне жобаның URL-і мен publishable кілтін жазу. Service role кілті сайтқа ешқашан жазылмайды.
 
@@ -34,5 +37,5 @@
 
 ```
 createdb pbltest
-psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f tests/rls_test.sql
+psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f migrations/004_profile.sql -f tests/rls_test.sql
 ```

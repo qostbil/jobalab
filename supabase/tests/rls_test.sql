@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -87,9 +87,71 @@ select pbl_approve_pr('g1', :A);
 select pbl_merge_pr('g1', :A);
 do $$ begin assert (select merged from pbl_submissions where task_id = 'g1'); end $$;
 
+-- Жобалар (003_projects.sql): оқушы pbl_add_project арқылы ғана қосады, команда жобасын тек команда көреді
+reset role; set role authenticated;
+select pg_temp.as_user(:A);
+select pbl_add_project('p1', 'Бот', 'Telegram бот', null, null, 'o', 'lyceum', null, 'own');
+select pbl_add_project('p2', 'Ойын', '', 'https://a.github.io/game', 't8', null, 'team', array[:B, :C]::uuid[], 'org');
+select pg_temp.fails($q$ select pbl_add_project('p3', 'x', '', null, 'fll', null, 'lyceum', null, 'org') $q$);  -- бөтен команда
+select pg_temp.fails($q$ select pbl_add_project('p4', 'x', '', null, null, 'r', 'lyceum', null, 'org') $q$);    -- бөтен үйірме
+select pg_temp.fails($q$ select pbl_add_project('p5', 'x', '', null, null, 'o', 'team', null, 'org') $q$);      -- жеке жоба «команда» түрінде емес
+select pg_temp.fails($q$ select pbl_add_project('p6', 'x', '', 'http://a.b', null, 'o', 'lyceum', null, 'org') $q$);  -- тек https
+select pg_temp.fails($q$ insert into pbl_projects (id, owner_id, title) values ('p7', auth.uid(), 'x') $q$);   -- кестеге тікелей жазу жоқ
+do $$ begin
+  assert (select member_ids from pbl_projects where id = 'p2') @> array['00000000-0000-0000-0000-0000000000b1'::uuid, '00000000-0000-0000-0000-0000000000b2'::uuid], 'командалас мүше болады';
+  assert not ((select member_ids from pbl_projects where id = 'p2') @> array['00000000-0000-0000-0000-0000000000b3'::uuid]), 'командада жоқ адам мүше емес';
+  assert (select club_id from pbl_projects where id = 'p2') = 'o', 'команда жобасының үйірмесі командадан алынады';
+end $$;
+select pg_temp.as_user(:C);
+do $$ begin
+  assert (select count(*) from pbl_projects where id = 'p1') = 1, 'лицей жобасын бәрі көреді';
+  assert (select count(*) from pbl_projects where id = 'p2') = 0, 'команда жобасын бөтен оқушы көрмейді';
+end $$;
+select pg_temp.as_user(:T1);
+select pg_temp.fails($q$ select pbl_add_project('p8', 'x', '', null, null, 'o', 'lyceum', null, 'org') $q$);  -- мұғалім оқушы жобасын қоспайды
+do $$ begin assert (select count(*) from pbl_projects where id = 'p2') = 1, 'мұғалім өз үйірмесінің команда жобасын көреді'; end $$;
+
+-- Профиль, баптау, жетістік (004_profile.sql)
+select pg_temp.as_user(:B);
+select pbl_update_profile('Оқушы Б', 'Python ұнайды', array['Python', ' SQL ', 'Python'], '#aabbcc');
+select pg_temp.fails($q$ select pbl_update_profile('Б', '', null, null) $q$);           -- аты тым қысқа
+select pg_temp.fails($q$ select pbl_update_profile('Оқушы Б', '', null, 'red') $q$);    -- түс пішімі
+select pbl_set_setting('notify.due', 'false');
+select pbl_set_setting('privacy', 'teacher');
+select pg_temp.fails($q$ select pbl_set_setting('lang', 'en') $q$);
+select pg_temp.fails($q$ select pbl_set_setting('home', '#s') $q$);
+select pbl_set_link('classflow', 'Oqushy.B');
+select pbl_set_link('github', '');
+select pg_temp.fails($q$ select pbl_set_github_access('read', 'none', null) $q$);       -- GitHub байланбаған
+select pbl_set_link('github', 'oqushy-b');
+select pbl_set_github_access('write', 'read', array['notes']);
+select pg_temp.fails($q$ select pbl_set_github_access('none', 'none', null) $q$);
+select pg_temp.fails($q$ select pbl_set_github_access('none', 'read', '{}') $q$);       -- реполар таңдалмаған
+select pbl_add_achievement('ach1', 'o', 'Қалалық олимпиада', '1-орын', 2026, 'қала');
+select pg_temp.fails($q$ select pbl_add_achievement('ach2', 'r', 'FLL', '1-орын', 2026, 'аймақ') $q$);  -- бөтен үйірме
+select pg_temp.fails($q$ select pbl_add_achievement('ach3', 'o', 'X олимп', '1-орын', 2026, 'әлем') $q$);
+select pg_temp.fails($q$ update pbl_people set bio = 'x' $q$);                        -- кестеге тікелей жазу жоқ
+do $$ begin
+  assert (select skills from pbl_people where id = auth.uid()) = array['Python', 'SQL'], 'дағдылар тазаланады';
+  assert (select settings #>> '{notify,due}' from pbl_people where id = auth.uid()) = 'false';
+  assert (select settings ->> 'privacy' from pbl_people where id = auth.uid()) = 'teacher';
+  assert (select classflow from pbl_people where id = auth.uid()) = 'oqushy.b', 'ClassFlow логині кіші әріппен';
+  assert (select gh_access ->> 'org' from pbl_people where id = auth.uid()) = 'write';
+end $$;
+select pbl_set_link('github', '');
+do $$ begin assert (select gh_access from pbl_people where id = auth.uid()) is null, 'GitHub ажыратылса рұқсаттар өшеді'; end $$;
+select pg_temp.as_user(:A);
+select pg_temp.fails($q$ select pbl_set_link('classflow', 'oqushy.b') $q$);             -- басқа адамға байланған
+do $$ begin assert (select count(*) from pbl_achievements) = 1, 'командалас жетістікті көреді'; end $$;
+select pg_temp.as_user(:C);
+do $$ begin assert (select count(*) from pbl_achievements) = 0, 'бөтен оқушы көрмейді'; end $$;
+select pg_temp.as_user(:T2);
+select pg_temp.fails($q$ select pbl_add_achievement('ach4', 'r', 'FLL', '1-орын', 2026, 'аймақ') $q$);  -- мұғалім оқушы атынан қоспайды
+
 -- Кірмеген адам ештеңе көрмейді
 reset role; set role anon;
 select pg_temp.fails($q$ select count(*) from pbl_people $q$);
 select pg_temp.fails($q$ select pbl_add_solve('x', 'y') $q$);
+select pg_temp.fails($q$ select count(*) from pbl_projects $q$);
 reset role;
 \echo 'RLS тексерісі өтті'

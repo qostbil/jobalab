@@ -6,11 +6,18 @@ assert.deepStrictEqual(DBM.roleOf(rows, 's2'), { id: 's2', role: 'resp' });
 assert.deepStrictEqual(DBM.roleOf(rows, 's1'), { id: 's1', role: 'student' });
 assert.strictEqual(DBM.roleOf(rows, 'nurlan').role, 'teacher');
 assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
+// Профиль бағандары күйге оралады (004_profile.sql)
+{
+  const r2 = { ...rows, pbl_people: rows.pbl_people.map((p) => (p.id === 's1' ? { ...p, settings: { privacy: 'teacher' }, classflow: 'aruzhan.t' } : p)) };
+  const S2 = DBM.toState(r2), s1 = S2.students.find((x) => x.id === 's1');
+  assert.deepStrictEqual(S2.settings['s:s1'], { privacy: 'teacher' });
+  assert.ok(s1.classflow === 'aruzhan.t' && s1.ghAccess.org === 'write' && s1.ghRepos.length === 4, 'профиль мен GitHub рұқсаттары базадан келеді');
+  assert.ok(S2.achievements.some((a) => a.studentId === 's1' && a.level === 'облыс'));
+}
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 
 (async () => {
-  // Профиль, портфолио мен баптаулар әзірге тек демода (базада кестесі жоқ), сондықтан салыстырмаймыз.
-  for (const [u, h] of views.filter(([, x]) => !x.endsWith('-profile'))) {
+  for (const [u, h] of views) {
     // Базада рөлді сайт өзі анықтайды (жауапты оқушы = бір командаға жауапты), демоны да сол рөлмен ашамыз.
     const demo = boot(u && DBM.roleOf(rows, u.id), h).html, db = await bootDb(u, h);
     // «Оқушы қосу» тек базада болады, қалғаны бірдей болуы керек.
@@ -26,6 +33,7 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
     const r = await bootDb({ id: 'T' }, h, fresh);
     assert.ok(!/undefined|NaN|\[object/.test(r.html), h + ': бос базада undefined');
   }
-  assert.ok((await bootDb({ id: 'T' }, '#club-o-students', fresh)).html.includes('Оқушы қосу'));
+  const studs = (await bootDb({ id: 'T' }, '#club-o-students', fresh)).html;
+  assert.ok(studs.includes('Оқушы қосу') && studs.includes('data-act="resetpw"'), 'базада оқушы қосу мен жаңа құпиясөз батырмалары');
   console.log('Барлық тексеріс өтті:', views.length, 'бет, демо және база режимі');
 })().catch((e) => { console.error(e); process.exit(1); });

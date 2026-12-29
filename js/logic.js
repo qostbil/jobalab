@@ -148,6 +148,31 @@
     if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login)) return false;
     student(S, sid).github = login; return true;
   }
+  // Деңгей қадамдары: ретімен орындалады, деңгейдің барлық қадамы біткенде келесі деңгей ашылады
+  const LV = () => root.PBL_LEVELS || [];
+  const stepsDone = (S, sid) => (S.vcSteps && S.vcSteps[sid]) || [];
+  function levelProgress(S, sid) {
+    const done = stepsDone(S, sid);
+    let open = true;
+    return LV().map((l) => {
+      const steps = (l.steps || []).map((x, i) => {
+        const id = l.n + '.' + i, ok = done.includes(id);
+        const st = ok ? 'done' : open ? 'current' : 'locked';
+        if (!ok) open = false;
+        return { ...x, id, state: st };
+      });
+      return { n: l.n, title: l.title, steps, done: steps.filter((x) => x.state === 'done').length };
+    });
+  }
+  const allLevelsDone = (S, sid) => levelProgress(S, sid).every((l) => l.done === l.steps.length);
+  function completeStep(S, sid, id) {
+    const cur = levelProgress(S, sid).flatMap((l) => l.steps).find((x) => x.state === 'current');
+    if (!cur || cur.id !== id) return { error: 'Алдымен алдыңғы қадамды орындаңыз' };
+    S.vcSteps = S.vcSteps || {}; S.vcSteps[sid] = [...stepsDone(S, sid), id];
+    const lv = levelProgress(S, sid).find((l) => l.n === Number(id.split('.')[0]));
+    if (lv.done === lv.steps.length) { S.vcLevel = S.vcLevel || {}; S.vcLevel[sid] = Math.max(levelOf(S, sid), Math.min(lv.n + 1, LV().length)); return { ok: true, levelUp: lv.n }; }
+    return { ok: true };
+  }
   function submitLevelWork(S, sid, url, prompt) {
     if (!/^https?:\/\/\S+$/.test(url)) return false;
     S.levelWork[sid] = { url, prompt: prompt || '', status: 'submitted', at: today() };
@@ -261,19 +286,69 @@
   // Алғашқы жұмыстар (firstWorks) да жоба ретінде көрінеді.
   function projectsFor(S, sid) {
     const teams = teamsOf(S, sid).map((t) => t.id);
-    const own = (S.firstWorks || []).filter((f) => f.studentId === sid).map((f, i) => ({ id: 'fw' + i, ownerId: sid, teamId: null, title: f.title, url: f.url }));
+    const own = (S.firstWorks || []).filter((f) => f.studentId === sid).map((f, i) => ({ id: 'fw' + i, ownerId: sid, teamId: null, title: f.title, url: f.url, gh: f.gh }));
     return [...own, ...(S.projects || []).filter((x) => x.ownerId === sid || (x.teamId && teams.includes(x.teamId)))];
   }
-  function addProject(S, sid, { title, url, teamId }) {
-    title = String(title || '').trim(); url = String(url || '').trim();
+  // Жоба жасау баптаулары (ұсыныс): атауы мен сипаттамасы, үйірме, кімге көрінеді, команда мүшелері, репо қайда ашылады
+  const VISIBILITY = ['team', 'lyceum', 'public'];
+  function addProject(S, sid, { title, desc, url, teamId, clubId, visibility, memberIds, repo }) {
+    title = String(title || '').trim(); url = String(url || '').trim(); desc = String(desc || '').trim();
     if (!title) return { error: 'Жобаның атауын жазыңыз' };
-    if (!/^https:\/\/[^\s/]+\.[^\s]+$/.test(url)) return { error: 'Сілтеме https:// деп басталсын' };
-    if (teamId && !teamsOf(S, sid).some((t) => t.id === teamId)) return { error: 'Сіз бұл командада жоқсыз' };
+    if (title.length > 80) return { error: 'Атауы 80 таңбадан аспасын' };
+    if (desc.length > 200) return { error: 'Сипаттамасы 200 таңбадан аспасын' };
+    if (url && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(url)) return { error: 'Сілтеме https:// деп басталсын' };
+    const tm = teamId ? teamsOf(S, sid).find((t) => t.id === teamId) : null;
+    if (teamId && !tm) return { error: 'Сіз бұл командада жоқсыз' };
+    const clubs = clubIdsOf(S, sid);
+    clubId = clubId || tm?.clubId || clubs[0] || null;
+    if (clubId && !clubs.includes(clubId)) return { error: 'Бұл үйірмеде жоқсыз' };
+    visibility = visibility || (tm ? 'team' : 'lyceum');
+    if (!VISIBILITY.includes(visibility)) return { error: 'Көріну түрі белгісіз' };
+    if (visibility === 'team' && !tm) return { error: '«Команда» түрі тек командалық жобаға' };
+    let members = [sid];
+    if (tm) {
+      const want = (memberIds && memberIds.length ? memberIds : tm.memberIds).filter((m) => tm.memberIds.includes(m));
+      members = [...new Set([sid, ...want])];
+    }
+    repo = repo || 'org';
+    if (!['org', 'own'].includes(repo)) return { error: 'Репо орны белгісіз' };
     S.projects = S.projects || [];
-    const p = { id: 'p' + (S.projects.length + 1), ownerId: sid, teamId: teamId || null, title, url };
+    const p = { id: 'p' + (S.projects.length + 1), ownerId: sid, teamId: tm ? tm.id : null, clubId, title, desc, url, visibility, memberIds: members, repo };
     S.projects.push(p);
     return { id: p.id };
   }
+  // Тапсырмалар: Kanban бағандары мен сүзгі (Менікі = жеке, Команданікі = командалық)
+  const KANBAN = { todo: 'todo', late: 'todo', redo: 'todo', submitted: 'review', checked: 'done' };
+  function taskBoard(S, sid, filter = 'all') {
+    // VibeCoders-те команда тапсырмалары 9 деңгей біткенде ашылады (бұрын жіберілгендері көріне береді)
+    const open = (S.vcSteps && S.vcSteps[sid]) ? allLevelsDone(S, sid) : true;
+    const isLocked = (t) => t.clubId === 'v' && t.kind === 'team' && !open && ['todo', 'late'].includes(taskState(S, t, sid));
+    const all = tasksFor(S, sid).filter((t) => filter === 'all' || (filter === 'team' ? t.kind === 'team' : t.kind !== 'team'));
+    const list = all.filter((t) => !isLocked(t)), locked = all.filter(isLocked);
+    const cols = { todo: [], review: [], done: [] };
+    for (const t of list) cols[KANBAN[taskState(S, t, sid)]].push(t);
+    return { list, cols, locked };
+  }
+  // Мұғалімнің бақылау тақтасы: кім белсенді, кім артта қалып жатыр
+  function monitor(S, clubIds, teamId) {
+    const teams = S.teams.filter((t) => clubIds.includes(t.clubId) && (!teamId || t.id === teamId));
+    const ids = [...new Set(teams.flatMap((t) => t.memberIds))];
+    const projs = [...(S.projects || []), ...(S.firstWorks || []).map((f) => ({ memberIds: [f.studentId], gh: f.gh }))];
+    return ids.map((sid) => {
+      const tasks = tasksFor(S, sid).filter((t) => clubIds.includes(t.clubId));
+      const st = tasks.map((t) => taskState(S, t, sid));
+      const done = st.filter((x) => x === 'checked' || x === 'submitted').length, late = st.filter((x) => x === 'late').length;
+      const gh = projs.filter((x) => x.gh && x.memberIds?.includes(sid)).map((x) => x.gh);
+      const dates = [...tasks.map((t) => t.subs[sid]?.at), ...S.solves.filter((x) => x.studentId === sid).map((x) => x.date), ...gh.map((g) => g.last.date), ...S.attendance.filter((a) => a.marks[sid] && a.marks[sid] !== 'a').map((a) => a.date)].filter(Boolean).sort();
+      const last = dates[dates.length - 1] || null, att = attendanceStats(S, sid).pct;
+      const why = [late && `${late} тапсырма кешікті`, att !== null && att < 70 && `қатысу ${att}%`, (!last || daysFrom(last) < -7) && (last ? `${-daysFrom(last)} күн белсенді емес` : 'әлі белсенділік жоқ')].filter(Boolean);
+      return { sid, done, total: tasks.length, late, commits: gh.reduce((n, g) => n + g.commits, 0), prs: gh.reduce((n, g) => n + g.prs, 0), last, att, behind: why.length > 0, why };
+    }).sort((a, b) => b.behind - a.behind || b.late - a.late);
+  }
+  // Жобалар бөлімінің үш қойындысы
+  const projectsMine = (S, sid) => projectsFor(S, sid).filter((x) => !x.teamId && x.ownerId === sid);
+  const projectsTeam = (S, sid) => projectsFor(S, sid).filter((x) => x.teamId);
+  const gallery = (S) => (S.projects || []).filter((x) => x.visibility === 'public');
 
   // --- кіру мен тіркелу (демо) ---
   // Демо оқушының логині: өз логині, болмаса GitHub логині, болмаса id.
@@ -314,7 +389,7 @@
     const p = personOf(S, role, id), re = LINKS[kind];
     if (!p || !re) return { error: 'Белгісіз байланыс' };
     login = String(login || '').trim();
-    if (!login) { delete p[kind]; return { ok: true }; }
+    if (!login) { delete p[kind]; if (kind === 'github') delete p.ghAccess; return { ok: true }; }
     if (kind === 'classflow') login = login.toLowerCase();
     if (!re.test(login)) return { error: kind === 'github' ? 'GitHub логині: әріп, сан және сызықша' : 'ClassFlow логині 3–30 таңба: латын әрпі, сан, нүкте, сызықша' };
     const taken = [...S.students, ...S.teachers].some((x) => x !== p && String(x[kind] || '').toLowerCase() === login.toLowerCase());
@@ -322,7 +397,31 @@
     p[kind] = login;
     return { ok: true };
   }
-  const DEFAULT_SETTINGS = { notify: { tasks: true, due: true, results: true, reviews: true, attendance: true }, privacy: 'club', lang: 'kk', home: 'all' };
+  // GitHub рұқсаттары: оқу мен жазу бөлек (GitHub App, fine-grained рұқсаттар). Екі орын: qostbil ұйымы және оқушының өз реполары.
+  const GH_LEVELS = ['none', 'read', 'write'];
+  const GH_PERMS = { read: ['Contents: Read', 'Metadata: Read'], write: ['Contents: Read and write', 'Pull requests: Read and write', 'Metadata: Read'] };
+  // Нақты GitHub App сұрайтын рұқсаттар тізімі (кіру бетінде көрсетіледі)
+  function githubPermissions(access) {
+    const a = access || {};
+    // Өз реполарына GitHub App-тың «Only select repositories» түрі: оқушы реполарды өзі таңдайды
+    return [['org', 'qostbil ұйымының реполары'], ['own', `Таңдалған реполарым: ${(a.ownRepos || []).join(', ')}`]]
+      .filter(([k]) => a[k] === 'read' || a[k] === 'write').map(([k, where]) => ({ where, level: a[k], perms: GH_PERMS[a[k]], repos: k === 'own' ? a.ownRepos || [] : 'all' }));
+  }
+  function setGithubAccess(S, role, id, access) {
+    const p = personOf(S, role, id);
+    if (!p) return { error: 'Адам табылмады' };
+    if (!p.github) return { error: 'Алдымен GitHub-ты байланыстырыңыз' };
+    const org = access?.org, own = access?.own;
+    if (!GH_LEVELS.includes(org) || !GH_LEVELS.includes(own)) return { error: 'Рұқсат түрі белгісіз' };
+    if (org === 'none' && own === 'none') return { error: 'Кемінде бір рұқсат таңдаңыз' };
+    const repoRe = /^[A-Za-z0-9._-]{1,100}$/;
+    const ownRepos = own === 'none' ? [] : [...new Set(access.ownRepos || [])];
+    if (own !== 'none' && !ownRepos.length) return { error: 'Рұқсат беретін реполарыңызды белгілеңіз' };
+    if (ownRepos.some((r) => !repoRe.test(r) || (p.ghRepos && !p.ghRepos.includes(r)))) return { error: 'Бұл репо сіздікі емес' };
+    p.ghAccess = { org, own, ownRepos };
+    return { ok: true };
+  }
+  const DEFAULT_SETTINGS = { notify: { tasks: true, due: true, results: true, reviews: true, attendance: true }, privacy: 'club', lang: 'kk' };
   const settingKey = (role, id) => (role === 'teacher' ? 't:' : 's:') + id;
   function settingsOf(S, role, id) {
     const s = (S.settings || {})[settingKey(role, id)] || {};
@@ -340,9 +439,6 @@
     } else if (name === 'lang') {
       if (value !== 'kk') return { error: 'Әзірге тек қазақ тілі' };
       cur.lang = value;
-    } else if (name === 'home') {
-      if (role !== 'teacher' || (value !== 'all' && !(teacher(S, id)?.clubIds || []).includes(value))) return { error: 'Бұл үйірме сізге қатысты емес' };
-      cur.home = value;
     } else return { error: 'Белгісіз баптау' };
     S.settings = S.settings || {};
     S.settings[settingKey(role, id)] = cur;
@@ -369,7 +465,8 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement,
+    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeStep, allLevelsDone,
+    updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;
   if (typeof module !== 'undefined') module.exports = API;

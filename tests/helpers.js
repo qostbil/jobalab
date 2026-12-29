@@ -17,7 +17,7 @@ function boot(user, hash) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of ['js/data.js', 'js/logic.js', 'js/app.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['js/i18n.js', 'js/data.js', 'js/logic.js', 'js/app.js']) vm.runInContext(read(f), ctx, { filename: f });
   return { html: app.innerHTML, ctx };
 }
 const views = [
@@ -51,7 +51,7 @@ const views = [
   [{ role: 'teacher', id: 'bagdaulet' }, '#m-projects', 'Оқушылардың жобалары'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#m-comps', 'OPE-3'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#m-team', 'Жауапты оқушыны өзгерту'],
-  [{ role: 'teacher', id: 'bagdaulet' }, '#m-profile', 'Кіргенде ашылатын бет'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-profile', 'Хабарландырулар'],
   [{ role: 'student', id: 's1' }, '#s-profile', 'Портфолио'],
   [{ role: 'student', id: 's1' }, '#s-profile', '2-орын'],
   [{ role: 'resp', id: 's2' }, '#s-profile', 'Профилімді кім көреді'],
@@ -60,9 +60,12 @@ const views = [
 
 function toRows(S) {
   const n = (v) => v ?? null;
+  const prof = (p, k) => ({ github: n(p.github), classflow: n(p.classflow), bio: p.bio || '', skills: p.skills || [], color: n(p.color),
+    settings: (S.settings || {})[k + p.id] || {}, gh_repos: n(p.ghRepos), gh_access: n(p.ghAccess) });
   return {
-    pbl_people: [...S.teachers.map((t) => ({ id: t.id, role: 'teacher', name: t.name })),
-      ...S.students.map((s) => ({ id: s.id, role: 'student', name: s.name, cls: s.cls, grade: s.grade, github: n(s.github), solved_before: s.solvedBefore || 0, vc_level: S.vcLevel[s.id] || 1 }))],
+    pbl_people: [...S.teachers.map((t) => ({ id: t.id, role: 'teacher', name: t.name, ...prof(t, 't:') })),
+      ...S.students.map((s) => ({ id: s.id, role: 'student', name: s.name, cls: s.cls, grade: s.grade, solved_before: s.solvedBefore || 0, vc_level: S.vcLevel[s.id] || 1, ...prof(s, 's:') }))],
+    pbl_achievements: (S.achievements || []).map((a) => ({ id: a.id, student_id: a.studentId, club_id: a.clubId, title: a.title, result: a.result, year: a.year, level: a.level })),
     pbl_clubs: S.clubs.map((c) => ({ ...c })),
     pbl_club_teachers: S.teachers.flatMap((t) => t.clubIds.map((c) => ({ club_id: c, teacher_id: t.id }))),
     pbl_teams: S.teams.map((t) => ({ id: t.id, club_id: t.clubId, name: t.name, responsible_id: t.responsibleId })),
@@ -79,7 +82,9 @@ function toRows(S) {
     pbl_solves: S.solves.map((x) => ({ student_id: x.studentId, date: x.date, topic: x.topic, site: x.site })),
     pbl_progress: Object.entries(S.progress).flatMap(([sid, m]) => Object.entries(m).map(([topic, pct]) => ({ student_id: sid, topic, pct }))),
     pbl_reminders: S.reminders.map((r) => ({ task_id: r.taskId, student_id: r.studentId, by: r.by, date: r.date })),
-    pbl_first_works: S.firstWorks.map((f) => ({ student_id: f.studentId, title: f.title, url: f.url })),
+    pbl_first_works: S.firstWorks.map((f) => ({ student_id: f.studentId, title: f.title, url: f.url, gh: f.gh || null })),
+    pbl_projects: (S.projects || []).map((x) => ({ id: x.id, owner_id: x.ownerId, team_id: x.teamId, club_id: x.clubId, title: x.title, descr: x.desc,
+      url: x.url || null, visibility: x.visibility, member_ids: x.memberIds, repo: x.repo, gh: x.gh || null })),
   };
 }
 const rows = toRows(seed());
@@ -95,7 +100,7 @@ async function bootDb(user, hash, data = rows) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of ['js/db.js', 'js/data.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['js/i18n.js', 'js/db.js', 'js/data.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
   ctx.PBL_DB = { ...ctx.PBL_DB, connect() {}, userId: async () => user?.id || null, load: async (uid) => ({ S: DBM.toState(data), me: DBM.roleOf(data, uid) }), call: async (fn, a) => calls.push([fn, a]) };
   vm.runInContext(read('js/app.js'), ctx, { filename: 'js/app.js' });
   const loading = app.innerHTML;
