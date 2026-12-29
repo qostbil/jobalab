@@ -302,7 +302,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 
 /* деңгей нұсқаулығы: практикалық тапсырма + 3 модуль × «Көр, Түсін, Тексер, Жаса» */
 .g-lv{display:grid;gap:12px;align-content:start}
-.g-task{display:grid;gap:6px;background:var(--su);border-radius:14px;padding:12px 14px}.g-task .btn{justify-self:start;margin-top:4px}
+.g-task{display:grid;gap:6px;background:var(--su);border-radius:14px;padding:12px 14px}.g-task .btn{justify-self:start;margin-top:34px}
 .g-guide{display:grid;gap:10px;border-top:1px solid var(--li);padding-top:12px}.g-guide h4{margin:0}
 .g-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .g-mod{display:flex;gap:8px;align-items:center;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid var(--li);background:var(--card2);color:var(--ink);font-size:13px;font-weight:600}

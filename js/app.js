@@ -263,7 +263,7 @@
   const gloss = (t) => esc(t).replace(/\[([^\]]+)\]/g, '<span class="g-gl">[$1]</span>');
   function guideStage(L, G, m) {
     const M = G.mods[m], st = L.steps[m];
-    if (ui.gstg === 0) return `<div class="g-see"><div class="g-dw" data-z="${m}">${G.svg()}</div><ol class="g-pts">${M.pts.map((x) => `<li>${gloss(x)}</li>`).join('')}</ol></div>`;
+    if (ui.gstg === 0) return `<div class="g-see"><div class="g-dw" data-z="${m}">${G.svg()}</div><ol class="g-pts">${M.pts.map((x) => `<li><span>${gloss(x)}</span></li>`).join('')}</ol></div>`;
     if (ui.gstg === 1) return `<div class="g-und">${masc(G.pose, 'g-big')}<div class="g-bub"><p class="g-ana">${esc(M.ana)}</p><p>${esc(st.lesson)}</p></div></div>`;
     if (ui.gstg === 2) { const [q, opts, ok] = M.q, a = ui.gans;
       return `<div class="g-quiz"><b>${esc(q)}</b>${opts.map((o, i) => `<button type="button" class="g-opt ${a === null ? '' : i === ok ? 'right' : i === a ? 'wrong' : ''}" data-act="gans" data-v="${i}" ${a === null ? '' : 'disabled'}><span>${'АӘБ'[i]}</span>${esc(o)}</button>`).join('')}
