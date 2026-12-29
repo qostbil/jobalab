@@ -155,6 +155,9 @@
   const levelProgress = (S, sid) => LV().map((l) => ({ n: l.n, title: l.title, know: l.know, make: l.make, steps: l.steps || [], work: workOf(S, sid)[l.n],
     state: passed(S, sid, l.n) ? 'done' : l.n === levelOf(S, sid) ? 'current' : 'locked' }));
   const allLevelsDone = (S, sid) => LV().every((l) => passed(S, sid, l.n));
+  // Мұғалімге: үйірме оқушыларының жіберген деңгей жұмыстары, ең жаңасы жоғарыда
+  const levelWorks = (S, sids) => sids.flatMap((sid) => Object.entries(workOf(S, sid)).map(([n, w]) => ({ sid, n: Number(n), url: w.url, at: w.at })))
+    .sort((a, b) => (b.at || '').localeCompare(a.at || '') || b.n - a.n);
   function completeLevel(S, sid, n, url) {
     if (n !== levelOf(S, sid) || passed(S, sid, n)) return { error: 'Алдымен алдыңғы деңгейдің тапсырмасын орындаңыз' };
     url = String(url || '').trim();
@@ -455,7 +458,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone,
+    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;

@@ -40,7 +40,7 @@ const views = [
   [{ role: 'teacher', id: 'bagdaulet' }, '#m', 'Назар аудару керек'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#m', 'Маған тексеруге келгендер'],
   [{ role: 'teacher', id: 'nurlan' }, '#m', 'Маған тексеруге келгендер'],
-  [{ role: 'teacher', id: 'bagdaulet' }, '#club-v-levels', 'Алғашқы жұмыстар'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#club-v-levels', 'Деңгей жұмыстары'],
   [{ role: 'resp', id: 's2' }, '#r-review', 'Тексеруге келгендер'],
   [{ role: 'student', id: 's3' }, '#s', 'GitHub-ты байланыстыр'],
   [{ role: 'student', id: 's1' }, '#s', 'Деңгейлер жолы'],

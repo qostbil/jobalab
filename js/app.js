@@ -529,6 +529,7 @@
     } else if (tab === 'levels') {
       body = `<div class="c s12"><div class="tw"><table class="tbl"><thead><tr><th>Оқушы</th><th>GitHub</th><th>Деңгей</th><th>1-деңгей жұмысы</th></tr></thead><tbody>${studs.map((s) => { const w = S.levelWork[s], st = P.student(S, s), l = P.levelOf(S, s);
         return `<tr><td>${nm(s)}</td><td>${st.github ? esc(st.github) : '<span class="chip w">байланыспаған</span>'}</td><td>${l}. ${esc(window.PBL_LEVELS[l - 1].title)}</td><td>${w ? `${extLink(w.url, 'сайт ↗')} · ${w.status === 'checked' ? w.score + ' / 20' : w.status === 'redo' ? 'қайта жасау' : 'тексеруде'}` : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>
+        <div class="c s12"><h4>Деңгей жұмыстары</h4>${P.levelWorks(S, studs).map((w) => `<div class="li">${avS(w.sid, 's')}<div class="t">${nm(w.sid)}<small>${w.n}-деңгей: ${esc(window.PBL_LEVELS[w.n - 1].title)} · ${dmy(w.at)}</small></div>${extLink(w.url, 'Ашу ↗')}</div>`).join('') || empty('Әзірге деңгей жұмысы жіберілмеген')}</div>
         <div class="c s12"><h4>Алғашқы жұмыстар</h4>${S.firstWorks.map((f) => `<div class="li">${avS(f.studentId, 's')}<div class="t">${nm(f.studentId)}<small>${esc(f.title)}</small></div>${extLink(f.url, 'Ашу ↗')}</div>`).join('')}</div>`;
     } else if (tab === 'comps') {
       body = `<div class="c s12">${compTable(cid)}</div>`;

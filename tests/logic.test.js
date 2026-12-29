@@ -188,5 +188,7 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
     for (let n = 3; n <= 9; n++) assert.ok(P.completeLevel(S3, 's1', n, 'https://x.y/' + n).ok);
     assert.strictEqual(S3.vcLevel.s1, 9, 'деңгей 9-дан аспайды');
     assert.ok(P.allLevelsDone(S3, 's1') && !P.taskBoard(S3, 's1').locked.length, 'барлық деңгей бітті, команда тапсырмалары ашылды');
-    assert.ok(P.levelProgress(S3, 's12').slice(0, 2).every((l) => l.state === 'done' && l.work), 'өткен деңгейлердің жұмысы сақталған'); }
+    assert.ok(P.levelProgress(S3, 's12').slice(0, 2).every((l) => l.state === 'done' && l.work), 'өткен деңгейлердің жұмысы сақталған');
+    const lw = P.levelWorks(S3, ['s1', 's12']);
+    assert.strictEqual(lw.length, 9 + 2, 'барлық жіберілген жұмыс'); assert.ok(lw.every((w, i) => i === 0 || lw[i - 1].at >= w.at), 'жаңасы жоғарыда'); }
 }
