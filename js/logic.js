@@ -148,30 +148,20 @@
     if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login)) return false;
     student(S, sid).github = login; return true;
   }
-  // Деңгей қадамдары: ретімен орындалады, деңгейдің барлық қадамы біткенде келесі деңгей ашылады
+  // Деңгейлер: деңгейден өту үшін сол деңгейдің практикалық тапсырмасын тапсыру жеткілікті; нұсқаулық (3 модуль) қалауынша оқылады.
   const LV = () => root.PBL_LEVELS || [];
-  const stepsDone = (S, sid) => (S.vcSteps && S.vcSteps[sid]) || [];
-  function levelProgress(S, sid) {
-    const done = stepsDone(S, sid);
-    let open = true;
-    return LV().map((l) => {
-      const steps = (l.steps || []).map((x, i) => {
-        const id = l.n + '.' + i, ok = done.includes(id);
-        const st = ok ? 'done' : open ? 'current' : 'locked';
-        if (!ok) open = false;
-        return { ...x, id, state: st };
-      });
-      return { n: l.n, title: l.title, steps, done: steps.filter((x) => x.state === 'done').length };
-    });
-  }
-  const allLevelsDone = (S, sid) => levelProgress(S, sid).every((l) => l.done === l.steps.length);
-  function completeStep(S, sid, id) {
-    const cur = levelProgress(S, sid).flatMap((l) => l.steps).find((x) => x.state === 'current');
-    if (!cur || cur.id !== id) return { error: 'Алдымен алдыңғы қадамды орындаңыз' };
-    S.vcSteps = S.vcSteps || {}; S.vcSteps[sid] = [...stepsDone(S, sid), id];
-    const lv = levelProgress(S, sid).find((l) => l.n === Number(id.split('.')[0]));
-    if (lv.done === lv.steps.length) { S.vcLevel = S.vcLevel || {}; S.vcLevel[sid] = Math.max(levelOf(S, sid), Math.min(lv.n + 1, LV().length)); return { ok: true, levelUp: lv.n }; }
-    return { ok: true };
+  const workOf = (S, sid) => (S.vcWork && S.vcWork[sid]) || {};
+  const passed = (S, sid, n) => n < levelOf(S, sid) || !!workOf(S, sid)[n];
+  const levelProgress = (S, sid) => LV().map((l) => ({ n: l.n, title: l.title, know: l.know, make: l.make, steps: l.steps || [], work: workOf(S, sid)[l.n],
+    state: passed(S, sid, l.n) ? 'done' : l.n === levelOf(S, sid) ? 'current' : 'locked' }));
+  const allLevelsDone = (S, sid) => LV().every((l) => passed(S, sid, l.n));
+  function completeLevel(S, sid, n, url) {
+    if (n !== levelOf(S, sid) || passed(S, sid, n)) return { error: 'Алдымен алдыңғы деңгейдің тапсырмасын орындаңыз' };
+    url = String(url || '').trim();
+    if (!/^https:\/\/\S+$/.test(url)) return { error: 'Жұмыстың сілтемесі https:// деп басталсын' };
+    S.vcWork = S.vcWork || {}; S.vcWork[sid] = { ...workOf(S, sid), [n]: { url, at: today() } };
+    S.vcLevel = S.vcLevel || {}; S.vcLevel[sid] = Math.min(n + 1, LV().length);
+    return { ok: true, levelUp: n };
   }
   function submitLevelWork(S, sid, url, prompt) {
     if (!/^https?:\/\/\S+$/.test(url)) return false;
@@ -321,7 +311,8 @@
   const KANBAN = { todo: 'todo', late: 'todo', redo: 'todo', submitted: 'review', checked: 'done' };
   function taskBoard(S, sid, filter = 'all') {
     // VibeCoders-те команда тапсырмалары 9 деңгей біткенде ашылады (бұрын жіберілгендері көріне береді)
-    const open = (S.vcSteps && S.vcSteps[sid]) ? allLevelsDone(S, sid) : true;
+    // shortcut: деңгей жұмыстары (vcWork) әзірге тек демода; базада кесте пайда болғанда бұл шарт барлық VibeCoders оқушысына қолданылады.
+    const open = S.vcWork ? allLevelsDone(S, sid) : true;
     const isLocked = (t) => t.clubId === 'v' && t.kind === 'team' && !open && ['todo', 'late'].includes(taskState(S, t, sid));
     const all = tasksFor(S, sid).filter((t) => filter === 'all' || (filter === 'team' ? t.kind === 'team' : t.kind !== 'team'));
     const list = all.filter((t) => !isLocked(t)), locked = all.filter(isLocked);
@@ -465,7 +456,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeStep, allLevelsDone,
+    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;

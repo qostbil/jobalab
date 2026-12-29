@@ -174,13 +174,19 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
     const m = P.monitor(S2, ['o']); assert.ok(m.some((r) => r.sid === 's5' && r.behind), 's5 артта қалып жатыр (қатысу 0%)');
     assert.ok(m.every((r, i) => i === 0 || m[i - 1].behind >= r.behind), 'артта қалғандар жоғарыда');
     assert.ok(P.monitor(S2, ['o'], 't7').every((r) => ['s7', 's8'].includes(r.sid)), 'команда сүзгісі'); }
-  // Деңгей қадамдары ретімен; деңгей біткенде келесісі ашылады
+  // Деңгейден өту үшін сол деңгейдің практикалық тапсырмасы жеткілікті, ретімен
   { const S3 = seed();
-    assert.ok(P.completeStep(S3, 's1', '2.2').error, 'қадам аттап өтуге болмайды');
-    assert.ok(P.completeStep(S3, 's1', '2.1').ok && !P.completeStep(S3, 's1', '2.1').ok, 'бір қадам бір рет');
-    const up = P.completeStep(S3, 's1', '2.2'); assert.strictEqual(up.levelUp, 2); assert.strictEqual(S3.vcLevel.s1, 3);
-    assert.strictEqual(P.levelProgress(S3, 's1')[2].steps[0].state, 'current');
-    assert.ok(!P.allLevelsDone(S3, 's1'));
-    for (const l of P.levelProgress(S3, 's1')) for (const x of l.steps) if (x.state !== 'done') P.completeStep(S3, 's1', x.id);
-    assert.ok(P.allLevelsDone(S3, 's1'), 'барлық деңгей бітті'); }
+    assert.strictEqual(P.levelProgress(S3, 's1')[0].state, 'done'); assert.strictEqual(P.levelProgress(S3, 's1')[1].state, 'current');
+    assert.ok(P.completeLevel(S3, 's1', 3, 'https://a.b').error, 'деңгейді аттап өтуге болмайды');
+    assert.ok(P.completeLevel(S3, 's1', 2, 'http://a.b').error, 'тек https сілтеме');
+    const up = P.completeLevel(S3, 's1', 2, 'https://github.com/aruzhan-t/lyceum'); assert.strictEqual(up.levelUp, 2); assert.strictEqual(S3.vcLevel.s1, 3);
+    assert.ok(P.completeLevel(S3, 's1', 2, 'https://a.b').error, 'бір деңгей бір рет');
+    assert.strictEqual(P.levelProgress(S3, 's1')[2].state, 'current');
+    const vt = S3.teams.find((t) => t.clubId === 'v' && t.memberIds.includes('s1'));
+    S3.tasks.push({ id: 'vx', clubId: 'v', teamId: vt.id, title: 'Команда жобасы', due: S3.tasks[0].due, kind: 'team', max: 10, subs: {} });
+    assert.ok(!P.allLevelsDone(S3, 's1') && P.taskBoard(S3, 's1').locked.some((t) => t.id === 'vx'), 'команда тапсырмалары жабық');
+    for (let n = 3; n <= 9; n++) assert.ok(P.completeLevel(S3, 's1', n, 'https://x.y/' + n).ok);
+    assert.strictEqual(S3.vcLevel.s1, 9, 'деңгей 9-дан аспайды');
+    assert.ok(P.allLevelsDone(S3, 's1') && !P.taskBoard(S3, 's1').locked.length, 'барлық деңгей бітті, команда тапсырмалары ашылды');
+    assert.ok(P.levelProgress(S3, 's12').slice(0, 2).every((l) => l.state === 'done' && l.work), 'өткен деңгейлердің жұмысы сақталған'); }
 }

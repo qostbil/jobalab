@@ -6,7 +6,7 @@
 
   function seed() {
     return {
-      version: 4,
+      version: 5,
       clubs: [
         { id: 'o', name: 'Информатика олимпиадасы', short: 'Олимпиада', color: '#2f5bff', room: '214-кабинет',
           topics: ['Графтар', 'ДП', 'Жолдар', 'Бинарлық іздеу', 'Математика', 'Ашкөз', 'Ағаштар'] },
@@ -71,7 +71,8 @@
       // VibeCoders деңгейлері: оқушының қазіргі деңгейі (1-ден басталады)
       vcLevel: { s1: 2, s12: 3, s13: 1, s3: 1 },
       // VibeCoders деңгейіндегі орындалған қадамдар: '1.0' = 1-деңгейдің 1-қадамы
-      vcSteps: { s1: ['1.0', '1.1', '1.2', '2.0'], s12: ['1.0', '1.1', '1.2', '2.0', '2.1', '2.2'], s13: ['1.0'] },
+      // Өткен деңгейлердің практикалық жұмыстары (демо сілтемелер)
+      vcWork: { s1: { 1: { url: 'https://aruzhan-t.github.io/lyceum', at: iso(-20) } }, s12: { 1: { url: 'https://akbota-n.github.io/lyceum-site', at: iso(-25) }, 2: { url: 'https://github.com/akbota-n/lyceum-site', at: iso(-9) } } },
       // 1-деңгей жұмыстары сайт арқылы жіберіледі (GitHub 2-деңгейде үйретіледі)
       levelWork: {
         s13: { url: 'https://bekzat-u.github.io/lyceum', prompt: 'Лицейге арналған үш бөлімді сайт жаса: біз туралы, үйірмелер, байланыс.', status: 'submitted', at: iso(-2) },

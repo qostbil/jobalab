@@ -17,7 +17,7 @@ function boot(user, hash) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of ['js/i18n.js', 'js/data.js', 'js/logic.js', 'js/app.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['js/i18n.js', 'js/data.js', 'js/guide.js', 'js/logic.js', 'js/app.js']) vm.runInContext(read(f), ctx, { filename: f });
   return { html: app.innerHTML, ctx };
 }
 const views = [
@@ -100,7 +100,7 @@ async function bootDb(user, hash, data = rows) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of ['js/i18n.js', 'js/db.js', 'js/data.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['js/i18n.js', 'js/db.js', 'js/data.js', 'js/guide.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
   ctx.PBL_DB = { ...ctx.PBL_DB, connect() {}, userId: async () => user?.id || null, load: async (uid) => ({ S: DBM.toState(data), me: DBM.roleOf(data, uid) }), call: async (fn, a) => calls.push([fn, a]) };
   vm.runInContext(read('js/app.js'), ctx, { filename: 'js/app.js' });
   const loading = app.innerHTML;
