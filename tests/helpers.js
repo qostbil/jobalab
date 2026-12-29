@@ -65,6 +65,7 @@ function toRows(S) {
   return {
     pbl_people: [...S.teachers.map((t) => ({ id: t.id, role: 'teacher', name: t.name, ...prof(t, 't:') })),
       ...S.students.map((s) => ({ id: s.id, role: 'student', name: s.name, cls: s.cls, grade: s.grade, solved_before: s.solvedBefore || 0, vc_level: S.vcLevel[s.id] || 1, ...prof(s, 's:') }))],
+    pbl_vc_work: Object.entries(S.vcWork || {}).flatMap(([sid, w]) => Object.entries(w).map(([n, x]) => ({ student_id: sid, level: Number(n), url: x.url, at: x.at }))),
     pbl_achievements: (S.achievements || []).map((a) => ({ id: a.id, student_id: a.studentId, club_id: a.clubId, title: a.title, result: a.result, year: a.year, level: a.level })),
     pbl_clubs: S.clubs.map((c) => ({ ...c })),
     pbl_club_teachers: S.teachers.flatMap((t) => t.clubIds.map((c) => ({ club_id: c, teacher_id: t.id }))),

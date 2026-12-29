@@ -762,6 +762,7 @@
     lvldone: (el) => { const n = Number(el.dataset.v), L = P.levelProgress(S, me.id)[n - 1];
       ask(`${n}-деңгейдің тапсырмасы`, `<p style="margin:0"><b>${esc(L.make)}</b></p><label>Жұмыстың сілтемесі<input name="url" type="url" required placeholder="https://..."></label><p class="k" style="margin:0">Тапсырманы жібергенде келесі деңгей ашылады.</p>`, 'Жіберу',
         (f) => { const url = f.get('url').trim(), r = P.completeLevel(S, me.id, n, url); if (r.error) return toast(r.error);
+          sync('complete_level', { p_level: n, p_url: url });
           // 1-деңгей жұмысы бұрынғыдай мұғалімнің тексеруіне де барады
           if (n === 1 && P.submitLevelWork(S, me.id, url, '')) sync('submit_level_work', { p_url: url, p_prompt: '' });
           ui.lvl = 0; ui.gmod = 0; ui.gstg = 0; toast(`${n}-деңгей өтілді! Келесі деңгей ашылды`, true); }); },

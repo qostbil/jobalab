@@ -13,6 +13,7 @@ assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
   assert.deepStrictEqual(S2.settings['s:s1'], { privacy: 'teacher' });
   assert.ok(s1.classflow === 'aruzhan.t' && s1.ghAccess.org === 'write' && s1.ghRepos.length === 4, 'профиль мен GitHub рұқсаттары базадан келеді');
   assert.ok(S2.achievements.some((a) => a.studentId === 's1' && a.level === 'облыс'));
+  assert.ok(S2.vcWork.s12[2].url.startsWith('https://') && S2.vcWork.s1[1], 'деңгей жұмыстары базадан келеді');
 }
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 

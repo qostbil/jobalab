@@ -311,7 +311,6 @@
   const KANBAN = { todo: 'todo', late: 'todo', redo: 'todo', submitted: 'review', checked: 'done' };
   function taskBoard(S, sid, filter = 'all') {
     // VibeCoders-те команда тапсырмалары 9 деңгей біткенде ашылады (бұрын жіберілгендері көріне береді)
-    // shortcut: деңгей жұмыстары (vcWork) әзірге тек демода; базада кесте пайда болғанда бұл шарт барлық VibeCoders оқушысына қолданылады.
     const open = S.vcWork ? allLevelsDone(S, sid) : true;
     const isLocked = (t) => t.clubId === 'v' && t.kind === 'team' && !open && ['todo', 'late'].includes(taskState(S, t, sid));
     const all = tasksFor(S, sid).filter((t) => filter === 'all' || (filter === 'team' ? t.kind === 'team' : t.kind !== 'team'));

@@ -2,7 +2,7 @@
 (function (root) {
   const TABLES = ['pbl_people', 'pbl_clubs', 'pbl_club_teachers', 'pbl_teams', 'pbl_team_members', 'pbl_sessions', 'pbl_competitions',
     'pbl_registrations', 'pbl_tasks', 'pbl_submissions', 'pbl_level_work', 'pbl_ai_checks', 'pbl_attendance', 'pbl_solves',
-    'pbl_progress', 'pbl_reminders', 'pbl_first_works', 'pbl_projects', 'pbl_achievements']; // 003_projects.sql, 004_profile.sql
+    'pbl_progress', 'pbl_reminders', 'pbl_first_works', 'pbl_projects', 'pbl_achievements', 'pbl_vc_work']; // 003_projects.sql, 004_profile.sql, 005_level_work.sql
   // null мәндерді алып тастайды: экран «жоқ» дегенді undefined деп күтеді.
   const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const by = (rows, key) => rows.reduce((m, x) => ((m[x[key]] ||= []).push(x), m), {});
@@ -32,6 +32,7 @@
       tasks: r.pbl_tasks.map((t) => clean({ id: t.id, clubId: t.club_id, teamId: t.team_id, title: t.title, due: t.due, kind: t.kind, max: t.max,
         source: t.source, repo: t.repo, issue: t.issue, assignees: t.assignees || [],
         subs: Object.fromEntries((subs[t.id] || []).map((s) => [s.student_id, sub(s)])) })),
+      vcWork: (r.pbl_vc_work || []).reduce((m, w) => (((m[w.student_id] ||= {})[w.level] = { url: w.url, at: w.at }), m), {}),
       vcLevel: Object.fromEntries(r.pbl_people.filter((p) => p.role === 'student').map((p) => [p.id, p.vc_level])),
       levelWork: Object.fromEntries(r.pbl_level_work.map((w) => [w.student_id, clean({ url: w.url, prompt: w.prompt, status: w.status, at: w.at, ai: w.ai,
         score: w.score, comment: w.comment, respScore: w.resp_score, respComment: w.resp_comment })])),
