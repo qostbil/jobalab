@@ -2,11 +2,14 @@
 (function (root) {
   const TABLES = ['pbl_people', 'pbl_clubs', 'pbl_club_teachers', 'pbl_teams', 'pbl_team_members', 'pbl_sessions', 'pbl_competitions',
     'pbl_registrations', 'pbl_tasks', 'pbl_submissions', 'pbl_level_work', 'pbl_ai_checks', 'pbl_attendance', 'pbl_solves',
-    'pbl_progress', 'pbl_reminders', 'pbl_first_works', 'pbl_projects']; // pbl_projects: 003_projects.sql
+    'pbl_progress', 'pbl_reminders', 'pbl_first_works', 'pbl_projects', 'pbl_achievements']; // 003_projects.sql, 004_profile.sql
   // null мәндерді алып тастайды: экран «жоқ» дегенді undefined деп күтеді.
   const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const by = (rows, key) => rows.reduce((m, x) => ((m[x[key]] ||= []).push(x), m), {});
 
+  // Профиль бағандары (004_profile.sql); бос мәндер экранда «жоқ» болып қалады
+  const profile = (p) => ({ github: p.github, classflow: p.classflow, bio: p.bio || undefined, skills: p.skills?.length ? p.skills : undefined, color: p.color,
+    ghRepos: p.gh_repos, ghAccess: p.gh_access });
   function toState(r) {
     const members = by(r.pbl_team_members, 'team_id'), subs = by(r.pbl_submissions, 'task_id'), regs = by(r.pbl_registrations, 'competition_id');
     const teamClub = Object.fromEntries(r.pbl_teams.map((t) => [t.id, t.club_id]));
@@ -18,9 +21,11 @@
       version: 2, db: true,
       clubs: r.pbl_clubs.map((c) => ({ id: c.id, name: c.name, short: c.short, color: c.color, room: c.room || '', topics: c.topics || [] })),
       sessions: r.pbl_sessions.filter((s) => teamClub[s.team_id]).map((s) => ({ clubId: teamClub[s.team_id], teamId: s.team_id, day: s.day, time: s.time })),
-      teachers: r.pbl_people.filter((p) => p.role === 'teacher').map((p) => ({ id: p.id, name: p.name,
-        clubIds: r.pbl_club_teachers.filter((c) => c.teacher_id === p.id).map((c) => c.club_id) })),
-      students: r.pbl_people.filter((p) => p.role === 'student').map((p) => clean({ id: p.id, name: p.name, cls: p.cls || '', grade: p.grade, github: p.github, solvedBefore: p.solved_before })),
+      teachers: r.pbl_people.filter((p) => p.role === 'teacher').map((p) => clean({ id: p.id, name: p.name,
+        clubIds: r.pbl_club_teachers.filter((c) => c.teacher_id === p.id).map((c) => c.club_id), ...profile(p) })),
+      students: r.pbl_people.filter((p) => p.role === 'student').map((p) => clean({ id: p.id, name: p.name, cls: p.cls || '', grade: p.grade, solvedBefore: p.solved_before, ...profile(p) })),
+      settings: Object.fromEntries(r.pbl_people.filter((p) => p.settings && Object.keys(p.settings).length).map((p) => [(p.role === 'teacher' ? 't:' : 's:') + p.id, p.settings])),
+      achievements: (r.pbl_achievements || []).map((a) => ({ id: a.id, studentId: a.student_id, clubId: a.club_id, title: a.title, result: a.result, year: a.year, level: a.level })),
       teams: r.pbl_teams.map((t) => clean({ id: t.id, clubId: t.club_id, name: t.name, memberIds: (members[t.id] || []).map((m) => m.student_id), responsibleId: t.responsible_id })),
       competitions: r.pbl_competitions.map((c) => ({ id: c.id, clubId: c.club_id, title: c.title, date: c.date, place: c.place || '', grades: c.grades || [],
         registered: (regs[c.id] || []).map((x) => x.student_id) })),

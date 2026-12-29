@@ -536,6 +536,7 @@
     const r = P.setGithubAccess(S, role, me.id, { org: f.get('org'), own: f.get('own'), ownRepos: f.getAll('repo') });
     if (r.error && login !== undefined) P.setLink(S, role, me.id, 'github', '');
     return r; };
+  const syncGh = (f) => sync('set_github_access', { p_org: f.get('org'), p_own: f.get('own'), p_repos: f.get('own') === 'none' ? [] : f.getAll('repo') });
 
   // Мұғалімнің бақылау тақтасы (профильде): кім белсенді, кім артта қалып жатыр
   function monitorBoard(clubIds) {
@@ -724,13 +725,14 @@
     logout: async () => { if (DB) { await DB.signOut(); uid = null; } me = null; store.del(UKEY); location.hash = '#login'; render(); },
     editprof: () => { const isT = me.role === 'teacher', p = isT ? P.teacher(S, me.id) : P.student(S, me.id);
       ask('Профильді өңдеу', `<label>Аты-жөні<input name="name" required maxlength="80" value="${esc(p.name)}"></label><label>Өзім туралы<textarea name="bio" rows="3" maxlength="300">${esc(p.bio || '')}</textarea></label><label>Дағдыларым (үтір арқылы)<input name="skills" maxlength="330" value="${esc((p.skills || []).join(', '))}" placeholder="мысалы, Python, HTML, робототехника"></label><fieldset class="colors"><legend>Аватар түсі</legend>${PCOLORS.map((c) => `<label><input type="radio" name="color" value="${c}" ${p.color === c ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</fieldset>${isT ? '' : '<p class="k" style="margin:0">Сыныбыңызды мұғалім өзгертеді.</p>'}`, 'Сақтау',
-        (f) => { const r = P.updateProfile(S, isT ? 'teacher' : 'student', me.id, { name: f.get('name'), bio: f.get('bio'), skills: f.get('skills'), color: f.get('color') }); toast(r.error || 'Профиль сақталды'); }); },
+        (f) => { const r = P.updateProfile(S, isT ? 'teacher' : 'student', me.id, { name: f.get('name'), bio: f.get('bio'), skills: f.get('skills'), color: f.get('color') });
+          if (!r.error) sync('update_profile', { p_name: p.name, p_bio: p.bio, p_skills: p.skills, p_color: f.get('color') || '' }); toast(r.error || 'Профиль сақталды'); }); },
     link: (el) => { const k = el.dataset.k, t = k === 'github' ? 'GitHub' : 'ClassFlow';
       if (k === 'github') return ACTS.ghlink();
       ask(t + '-ты байланыстыру', `<label>${t} логиніңіз<input name="v" required maxlength="39" autocapitalize="none" spellcheck="false"></label><p class="k" style="margin:0">Демо: нақты нұсқада ${t}-тың өз беті ашылып, рұқсат сұрайды.</p>`, 'Байланыстыру',
-        (f) => { const r = P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, f.get('v')); if (!r.error && k === 'github' && me.role !== 'teacher') sync('link_github', { p_login: f.get('v').trim() }); toast(r.error || t + ' байланысты'); }); },
-    unlink: (el) => { const k = el.dataset.k; P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, ''); save(); toast((k === 'github' ? 'GitHub' : 'ClassFlow') + ' ажыратылды'); render(); },
-    setting: (el) => { const r = P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, el.dataset.n, el.dataset.v); save(); if (r.error) toast(r.error); render(); },
+        (f) => { const r = P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, f.get('v')); if (!r.error) sync('set_link', { p_kind: k, p_login: f.get('v').trim() }); toast(r.error || t + ' байланысты'); }); },
+    unlink: (el) => { const k = el.dataset.k; P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, ''); sync('set_link', { p_kind: k, p_login: '' }); save(); toast((k === 'github' ? 'GitHub' : 'ClassFlow') + ' ажыратылды'); render(); },
+    setting: (el) => { const r = P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, el.dataset.n, el.dataset.v); if (!r.error) sync('set_setting', { p_name: el.dataset.n, p_value: String(el.dataset.v) }); save(); if (r.error) toast(r.error); render(); },
     retry: () => location.reload(),
     tview: (el) => { ui.tview = el.dataset.v; render(); },
     lvl: (el) => { ui.lvl = Number(el.dataset.v); render(); },
@@ -740,7 +742,8 @@
     ptab: (el) => { ui.ptab = el.dataset.v; render(); },
     pwd: () => toast('Демо: құпиясөзді нақты нұсқада өзгертесіз'),
     addach: () => ask('Жетістік қосу', `<label>Жарыс не байқау<input name="title" required maxlength="80" placeholder="мысалы, Облыстық олимпиада"></label><label>Нәтиже<input name="result" required maxlength="40" placeholder="мысалы, 2-орын"></label><label>Жылы<input name="year" type="number" min="2015" max="2100" value="${new Date().getFullYear()}" required></label><label>Деңгейі<select name="level">${['мектеп', 'қала', 'облыс', 'аймақ', 'республика', 'халықаралық'].map((x) => `<option>${x}</option>`).join('')}</select></label><label>Үйірме<select name="club">${P.clubIdsOf(S, me.id).map((c) => `<option value="${c}">${P.club(S, c).short}</option>`).join('')}</select></label>`, 'Қосу',
-      (f) => { const r = P.addAchievement(S, me.id, { title: f.get('title'), result: f.get('result'), year: f.get('year'), level: f.get('level'), clubId: f.get('club') }); toast(r.error || 'Жетістік қосылды'); }),
+      (f) => { const r = P.addAchievement(S, me.id, { title: f.get('title'), result: f.get('result'), year: f.get('year'), level: f.get('level'), clubId: f.get('club') });
+        if (r.id) { const a = S.achievements.find((x) => x.id === r.id); sync('add_achievement', { p_id: a.id, p_club: a.clubId, p_title: a.title, p_result: a.result, p_year: a.year, p_level: a.level }); } toast(r.error || 'Жетістік қосылды'); }),
     theme: (el) => { const t = el?.dataset?.v || (theme() === 'dark' ? 'light' : 'dark'); document.documentElement.dataset.theme = t; store.set('jobax-theme', t); document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#0d0f13' : '#f5f7fc'); render(); },
     reset: () => { S = window.PBL_SEED(); save(); toast('Демо деректер басынан басталды'); render(); },
     reg: (el) => { P.toggleRegister(S, el.dataset.c, me.id); sync('toggle_registration', { p_comp: el.dataset.c }); save(); render(); },
@@ -771,9 +774,9 @@
     redopr: (el) => { P.subFor(S, el.dataset.t, el.dataset.m).status = 'redo'; sync('return_pr', prArgs(el)); save(); toast('Түзетуге қайтарылды'); render(); },
     ghlink: () => ask(tr('gh.title'), ghConsent(), tr('gh.ok'),
       (f) => { const login = f.get('gh').trim(), r = ghSave(f, login); if (r.error) return toast(r.error);
-        if (me.role !== 'teacher') sync('link_github', { p_login: login }); toast('GitHub байланысты'); }),
+        sync('set_link', { p_kind: 'github', p_login: login }); syncGh(f); toast('GitHub байланысты'); }),
     ghaccess: () => { const p = me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id);
-      ask(tr('gh.access') + ': ' + esc(p.github), ghConsent(p.ghAccess || { org: 'write', own: 'write', ownRepos: [] }, false, '', p.ghRepos || DEMO_REPOS), 'Сақтау', (f) => { const r = ghSave(f); toast(r.error || 'Рұқсаттар сақталды'); }); },
+      ask(tr('gh.access') + ': ' + esc(p.github), ghConsent(p.ghAccess || { org: 'write', own: 'write', ownRepos: [] }, false, '', p.ghRepos || DEMO_REPOS), 'Сақтау', (f) => { const r = ghSave(f); if (!r.error) syncGh(f); toast(r.error || 'Рұқсаттар сақталды'); }); },
     lvlsend: () => ask('1-деңгей жұмысын жіберу', '<label>Сайттың жарияланған сілтемесі<input name="url" type="url" required placeholder="https://..."></label><label>Қолданған промптыңыз<textarea name="prompt" rows="4" required></textarea></label>', 'Жіберу',
       (f) => toast(P.submitLevelWork(S, me.id, f.get('url').trim(), f.get('prompt').trim()) && (sync('submit_level_work', { p_url: f.get('url').trim(), p_prompt: f.get('prompt').trim() }), true) ? 'Жіберілді. Енді ЖИ-мен тексеріп көре аласыз.' : 'Сілтеме https:// деп басталуы керек')),
     aicheck: () => { const r = P.aiCheck(S, me.id, window.PBL_LEVELS[0].criteria); if (r) sync('save_ai_check', { p_ai: r }); save(); toast(r ? 'ЖИ тексерді (үлгі нәтиже)' : 'Бүгінгі тексеру шегі бітті'); render(); },
@@ -804,7 +807,7 @@
     if (el.dataset.act === 'pickteam') { draft._team = el.value; render(); }
     if (el.dataset.act === 'monclub') { ui.mclub = el.value; ui.mteam = ''; render(); }
     if (el.dataset.act === 'monteam') { ui.mteam = el.value; render(); }
-    if (el.dataset.act === 'setnotify') { P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, 'notify.' + el.dataset.n, el.checked); save(); toast('Сақталды'); }
+    if (el.dataset.act === 'setnotify') { P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, 'notify.' + el.dataset.n, el.checked); sync('set_setting', { p_name: 'notify.' + el.dataset.n, p_value: String(el.checked) }); save(); toast('Сақталды'); }
     if (el.dataset.act === 'setresp') { P.setResponsible(S, el.dataset.team, el.value); sync('set_responsible', { p_team: el.dataset.team, p_student: el.value }); save(); toast('Жауапты оқушы ауыстырылды'); render(); }
   });
   // Оқушы болып кіру: жауапты оқушы болса, сол рөлмен.
