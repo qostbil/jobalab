@@ -28,7 +28,7 @@
   const sync = (fn, args) => DB && DB.call(fn, args).catch((e) => { toast('Сақталмады: ' + (e.message || 'қате')); reload(); });
   async function reload() {
     try { uid = await DB.userId(); ({ S, me } = uid ? await DB.load(uid) : { S: null, me: null }); }
-    catch (e) { S = null; me = null; toast('Базаға қосылмады: ' + (e.message || 'қате')); }
+    catch (e) { S = null; me = null; toast(DB.errorText(e)); }
     render();
   }
 
@@ -712,7 +712,8 @@
 
   const ACTS = {
     signin: async () => { const f = new FormData(document.getElementById('signin'));
-      try { await DB.signIn(f.get('login'), f.get('password')); location.hash = ''; await reload(); } catch (e) { toast('Логин не құпиясөз қате'); } },
+      if (!String(f.get('login') || '').trim() || !f.get('password')) return toast('Логин мен құпиясөзді жазыңыз');
+      try { await DB.signIn(f.get('login'), f.get('password')); location.hash = ''; await reload(); } catch (e) { toast(DB.errorText(e)); } },
     login: (el) => { const acc = ACCOUNTS[el.dataset.i]; me = { role: acc.role, id: acc.id }; store.set(UKEY, JSON.stringify(me)); location.hash = home(); render(); },
     addproj: () => { const teams = P.teamsOf(S, me.id), clubs = P.clubIdsOf(S, me.id);
       const opt = (n, v, t, on) => `<label class="chk"><input type="radio" name="${n}" value="${v}" ${on ? 'checked' : ''}>${t}</label>`;

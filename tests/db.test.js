@@ -15,6 +15,16 @@ assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
   assert.ok(S2.achievements.some((a) => a.studentId === 's1' && a.level === 'облыс'));
   assert.ok(S2.vcWork.s12[2].url.startsWith('https://') && S2.vcWork.s1[1], 'деңгей жұмыстары базадан келеді');
 }
+// Кіру қателері түсінікті мәтінмен
+{
+  const t = DBM.errorText;
+  assert.strictEqual(t({ message: 'Invalid login credentials', status: 400 }), 'Логин не құпиясөз қате');
+  assert.ok(t(Object.assign(new TypeError('Failed to fetch'))).startsWith('Интернет жоқ'));
+  assert.ok(t({ message: 'Request rate limit reached', status: 429 }).startsWith('Тым көп'));
+  assert.ok(t({ message: 'upstream error', status: 503 }).startsWith('База жауап бермей'));
+  assert.ok(t({ message: 'Email not confirmed', status: 400 }).startsWith('Аккаунт әлі расталмаған'));
+  assert.ok(t(null).startsWith('База жауап бермей'), 'бос қате құламайды');
+}
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 
 (async () => {

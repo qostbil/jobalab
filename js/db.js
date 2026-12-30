@@ -54,10 +54,21 @@
     return { id: uid, role: p.role === 'teacher' ? 'teacher' : r.pbl_teams.some((t) => t.responsible_id === uid) ? 'resp' : 'student' };
   }
 
+  // Supabase қатесін оқушыға түсінікті мәтінге айналдырады: қате логин, желі жоқ, база жауап бермейді.
+  function errorText(e) {
+    const msg = String(e?.message || ''), st = Number(e?.status) || 0;
+    if (/invalid login credentials|invalid_credentials/i.test(msg) || e?.code === 'invalid_credentials') return 'Логин не құпиясөз қате';
+    if (/email not confirmed/i.test(msg)) return 'Аккаунт әлі расталмаған. Мұғаліміңізге хабарласыңыз.';
+    if (st === 429 || /rate limit|too many/i.test(msg)) return 'Тым көп талпыныс. Бірнеше минуттан кейін қайта көріңіз.';
+    if (e?.name === 'TypeError' || /failed to fetch|networkerror|network request failed|load failed/i.test(msg)) return 'Интернет жоқ сияқты. Байланысты тексеріп, қайта көріңіз.';
+    if (st >= 500 || st === 0) return 'База жауап бермей тұр. Сәлден соң қайта көріңіз.';
+    return 'Кіру сәтсіз болды. Қайта көріңіз.';
+  }
+
   let sb = null, cfg = null;
   const fail = (error) => { if (error) throw error; };
   const API = {
-    toState, roleOf,
+    toState, roleOf, errorText,
     connect(c) { cfg = c; sb = root.supabase.createClient(c.supabaseUrl, c.supabaseKey); },
     email: (login) => (login.includes('@') ? login.trim() : `${login.trim().toLowerCase()}@${cfg.loginDomain}`),
     async signIn(login, password) { fail((await sb.auth.signInWithPassword({ email: API.email(login), password })).error); },
