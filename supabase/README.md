@@ -2,7 +2,7 @@
 
 ## Не бар
 
-- `migrations/011_comments_open.sql` — ашық жобаларға пікір (`pbl_project_comments`, `pbl_add_comment`, `pbl_delete_comment`) және мұғалім жобаларын аккаунтсыз көру (`pbl_open_projects`). Сайттың жаңа нұсқасынан бұрын қолданылуы керек. Lyceum Life базасына әлі қолданылған жоқ.
+- `migrations/011_comments_open.sql` — ашық жобаларға пікір (`pbl_project_comments`, `pbl_add_comment`, `pbl_delete_comment`) және мұғалім жобаларын аккаунтсыз көру (`pbl_open_projects`). Сайттың жаңа нұсқасынан бұрын қолданылуы керек. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/010_teacher_projects.sql` — мұғалім де жоба қосады (`pbl_add_project`), оны сайтқа кірген әр адам көреді. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/009_club_github_org.sql` — үйірмеге GitHub ұйымын байлау (`pbl_clubs.github_org`, `pbl_set_club_org`); VibeCoders qostbil-ға байланады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/008_team_manage.sql` — «Командалар» бөлімі: ұйым қосу мен баптау, команда құру, атауын өзгерту, өшіру, мүшелердің рөлі (`pbl_team_members.role`), жауапты оқушыны алып тастау. 007-ден кейін қолданылады. Lyceum Life базасына 2026-12-30 қолданылды.
