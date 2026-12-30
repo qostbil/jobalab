@@ -1,5 +1,5 @@
 -- Жобалар: Менің жобам, Команданың жобасы, Галерея. Оқушы жобаны pbl_add_project арқылы ғана қосады.
--- Lyceum Life базасына әлі қолданылған жоқ: қолдану үшін Бағдаулеттің рұқсаты керек.
+-- Lyceum Life базасына 2026-12-30 қолданылды (Бағдаулет рұқсат берді).
 create table pbl_projects (
   id text primary key,
   owner_id uuid not null references pbl_people(id) on delete cascade,

@@ -1,5 +1,5 @@
 -- VibeCoders деңгей жұмыстары: деңгейден өту үшін сол деңгейдің практикалық тапсырмасының сілтемесі жеткілікті (Бағдаулеттің шешімі, 2026-12-29).
--- Lyceum Life базасына әлі қолданылған жоқ: қолдану үшін Бағдаулеттің рұқсаты керек.
+-- Lyceum Life базасына 2026-12-30 қолданылды (Бағдаулет рұқсат берді).
 create table pbl_vc_work (
   student_id uuid not null references pbl_people(id) on delete cascade,
   level int not null check (level between 1 and 9),

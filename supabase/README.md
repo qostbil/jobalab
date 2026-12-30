@@ -2,10 +2,10 @@
 
 ## Не бар
 
-- `migrations/006_team_members.sql` — `pbl_set_member`: мұғалім өз үйірмесінің командасына оқушы қосады не шығарады. Әлі қолданылған жоқ.
-- `migrations/005_level_work.sql` — VibeCoders деңгей жұмыстары (`pbl_vc_work`) және `pbl_complete_level`: ағымдағы деңгейдің сілтемесін жібергенде келесі деңгей ашылады. Әлі қолданылған жоқ.
-- `migrations/004_profile.sql` — профиль бағандары (өзі туралы, дағдылар, түс, ClassFlow, баптаулар, GitHub рұқсаттары), `pbl_achievements` және 5 өзгерту функциясы. Әлі қолданылған жоқ.
-- `migrations/003_projects.sql` — жобалар кестесі (`pbl_projects`), оның оқу рұқсаттары және `pbl_add_project`; алғашқы жұмыстарға GitHub деректері бағаны. Әлі қолданылған жоқ.
+- `migrations/006_team_members.sql` — `pbl_set_member`: мұғалім өз үйірмесінің командасына оқушы қосады не шығарады. Lyceum Life базасына 2026-12-30 қолданылды.
+- `migrations/005_level_work.sql` — VibeCoders деңгей жұмыстары (`pbl_vc_work`) және `pbl_complete_level`: ағымдағы деңгейдің сілтемесін жібергенде келесі деңгей ашылады. Lyceum Life базасына 2026-12-30 қолданылды.
+- `migrations/004_profile.sql` — профиль бағандары (өзі туралы, дағдылар, түс, ClassFlow, баптаулар, GitHub рұқсаттары), `pbl_achievements` және 5 өзгерту функциясы. Lyceum Life базасына 2026-12-30 қолданылды.
+- `migrations/003_projects.sql` — жобалар кестесі (`pbl_projects`), оның оқу рұқсаттары және `pbl_add_project`; алғашқы жұмыстарға GitHub деректері бағаны. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/001_pbl.sql` — 17 кесте (бәрі `pbl_` деп басталады, сондықтан бар жобадағы кестелерге тимейді), RLS және 18 өзгерту функциясы.
 - `seed_clubs.sql` — үш үйірме (жеке дерек жоқ).
 - `bootstrap_teacher.sql` — алғашқы мұғалімді қосу үлгісі.
