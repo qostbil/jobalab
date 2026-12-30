@@ -1,5 +1,5 @@
 -- Үйірме өз GitHub ұйымына байланады: реполары мен issue-лары сол үйірменің бетінде көрінеді. Бұрын ұйым бүкіл сайтқа ортақ еді (js/config.js).
--- Базаға әлі қолданылған жоқ: Бағдаулеттің рұқсаты керек.
+-- Lyceum Life базасына 2026-12-30 қолданылды (Бағдаулет рұқсат берді).
 alter table pbl_clubs add column github_org text check (github_org ~ '^[A-Za-z0-9][A-Za-z0-9-]{0,38}$');
 update pbl_clubs set github_org = 'qostbil' where id = pbl_vc_club();
 

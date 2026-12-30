@@ -2,7 +2,7 @@
 
 ## Не бар
 
-- `migrations/009_club_github_org.sql` — үйірмеге GitHub ұйымын байлау (`pbl_clubs.github_org`, `pbl_set_club_org`); VibeCoders qostbil-ға байланады. **Әлі қолданылған жоқ.**
+- `migrations/009_club_github_org.sql` — үйірмеге GitHub ұйымын байлау (`pbl_clubs.github_org`, `pbl_set_club_org`); VibeCoders qostbil-ға байланады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/008_team_manage.sql` — «Командалар» бөлімі: ұйым қосу мен баптау, команда құру, атауын өзгерту, өшіру, мүшелердің рөлі (`pbl_team_members.role`), жауапты оқушыны алып тастау. 007-ден кейін қолданылады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/007_github_auth.sql` — GitHub-пен кіру, оқушының өзі тіркелуі (`pbl_register`), жобаға репо байланыстыру (`pbl_set_project_repo`). GitHub логині қолмен жазылмайды, Supabase Auth жазбасынан алынады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/006_team_members.sql` — `pbl_set_member`: мұғалім өз үйірмесінің командасына оқушы қосады не шығарады. Lyceum Life базасына 2026-12-30 қолданылды.
