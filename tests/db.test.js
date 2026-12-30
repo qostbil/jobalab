@@ -26,6 +26,15 @@ assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
   assert.ok(t(null).startsWith('База жауап бермей'), 'бос қате құламайды');
   assert.ok(t({ message: 'JWT expired', status: 401 }).startsWith('Сессия бітті') && DBM.expired({ status: 401 }) && !DBM.expired({ status: 400 }));
 }
+// Кестені 1000 жолдан бөліп оқу
+(async () => {
+  const big = Array.from({ length: 2345 }, (_, i) => i), asked = [];
+  const got = await DBM.readAll(async (a, b) => (asked.push([a, b]), { data: big.slice(a, b + 1) }));
+  assert.strictEqual(got.length, 2345); assert.deepStrictEqual(asked, [[0, 999], [1000, 1999], [2000, 2999]], 'үш бет');
+  const exact = await DBM.readAll(async (a, b) => ({ data: big.slice(0, 1000).slice(a, b + 1) }));
+  assert.strictEqual(exact.length, 1000, 'дәл 1000 жол: екінші бет бос');
+  await assert.rejects(DBM.readAll(async () => ({ error: { message: 'x' } })), 'қате жоғалмайды');
+})();
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 
 (async () => {

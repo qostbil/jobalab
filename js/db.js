@@ -68,10 +68,23 @@
     return 'Кіру сәтсіз болды. Қайта көріңіз.';
   }
 
+  // Supabase бір сұраныста ең көбі 1000 жол береді, сондықтан кестені бөліп (беттеп) оқимыз.
+  // shortcut: беттер ORDER BY-сыз оқылады; оқу кезінде кесте өзгерсе жол қайталануы мүмкін, қатысу 1000-нан асқанда әр кестеге реттейтін баған қосу керек.
+  const PAGE = 1000;
+  async function readAll(page) {
+    const all = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await page(from, from + PAGE - 1);
+      if (error) throw error;
+      all.push(...(data || []));
+      if (!data || data.length < PAGE) return all;
+    }
+  }
+
   let sb = null, cfg = null;
   const fail = (error) => { if (error) throw error; };
   const API = {
-    toState, roleOf, errorText, expired,
+    toState, roleOf, errorText, expired, readAll,
     connect(c) { cfg = c; sb = root.supabase.createClient(c.supabaseUrl, c.supabaseKey); },
     email: (login) => (login.includes('@') ? login.trim() : `${login.trim().toLowerCase()}@${cfg.loginDomain}`),
     async signIn(login, password) { fail((await sb.auth.signInWithPassword({ email: API.email(login), password })).error); },
@@ -79,11 +92,9 @@
     // Сессия біткенде не басқа қойындыда шыққанда сайт кіру бетіне қайтады
     onSignedOut(cb) { sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') cb(); }); },
     async userId() { const { data } = await sb.auth.getSession(); return data.session?.user?.id || null; },
-    // shortcut: әр кесте бір сұраныспен, Supabase әдепкі шегі 1000 жол; қатысу мен есептер көбейгенде күн бойынша сүзу керек.
     async load(uid) {
-      const res = await Promise.all(TABLES.map((t) => sb.from(t).select('*')));
-      res.forEach((x) => fail(x.error));
-      const rows = Object.fromEntries(TABLES.map((t, i) => [t, res[i].data]));
+      const res = await Promise.all(TABLES.map((t) => readAll((a, b) => sb.from(t).select('*').range(a, b))));
+      const rows = Object.fromEntries(TABLES.map((t, i) => [t, res[i]]));
       return { S: toState(rows), me: roleOf(rows, uid) };
     },
     async call(fn, args) { fail((await sb.rpc('pbl_' + fn, args)).error); },
