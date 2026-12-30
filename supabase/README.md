@@ -2,7 +2,7 @@
 
 ## Не бар
 
-- `migrations/007_github_auth.sql` — GitHub-пен кіру, оқушының өзі тіркелуі (`pbl_register`), жобаға репо байланыстыру (`pbl_set_project_repo`). GitHub логині қолмен жазылмайды, Supabase Auth жазбасынан алынады. **Әлі қолданылған жоқ.**
+- `migrations/007_github_auth.sql` — GitHub-пен кіру, оқушының өзі тіркелуі (`pbl_register`), жобаға репо байланыстыру (`pbl_set_project_repo`). GitHub логині қолмен жазылмайды, Supabase Auth жазбасынан алынады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/006_team_members.sql` — `pbl_set_member`: мұғалім өз үйірмесінің командасына оқушы қосады не шығарады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/005_level_work.sql` — VibeCoders деңгей жұмыстары (`pbl_vc_work`) және `pbl_complete_level`: ағымдағы деңгейдің сілтемесін жібергенде келесі деңгей ашылады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/004_profile.sql` — профиль бағандары (өзі туралы, дағдылар, түс, ClassFlow, баптаулар, GitHub рұқсаттары), `pbl_achievements` және 5 өзгерту функциясы. Lyceum Life базасына 2026-12-30 қолданылды.
