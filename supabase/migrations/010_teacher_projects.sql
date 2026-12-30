@@ -1,5 +1,6 @@
 -- Мұғалім де «Жобалар» бөліміне өз жобасын қосады. Ол әрқашан «public»: сайтқа кірген әр адам көреді, командасы жоқ жаңа оқушы да.
 -- 003-тегі нұсқадан айырмасы: рөл тексерісі және мұғалімнің көріну түрі. Мұғалім командада мүше емес, сондықтан команда жобасын аша алмайды.
+-- Lyceum Life базасына 2026-12-30 қолданылды (Бағдаулет рұқсат берді).
 create or replace function pbl_add_project(p_id text, p_title text, p_desc text, p_url text, p_team text, p_club text,
   p_visibility text, p_members uuid[], p_repo text) returns void language plpgsql security definer set search_path = public as $$
 declare v_club text := nullif(p_club, ''); v_members uuid[] := array[auth.uid()]; begin
