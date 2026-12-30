@@ -45,3 +45,7 @@ const lv = boot({ role: 'student', id: 's1' }, '#s-tasks-levels').html;
 assert.ok(lv.includes('VibeCoders деңгейлері') && lv.includes('2-деңгей: GitHub') && lv.includes('data-act="lvldone" data-v="2"') && lv.includes('Команда тапсырмалары'), 'деңгейлер және ағымдағы тапсырма');
 assert.ok(lv.includes('Нұсқаулық') && lv.includes('class="dia"') && lv.includes('data-z="0"') && (lv.match(/data-act="gmod"/g) || []).length === 3 && (lv.match(/data-act="gstg"/g) || []).length >= 4, 'нұсқаулық: сызба, 3 модуль, 4 қадам');
 assert.ok(!boot({ role: 'student', id: 's9' }, '#s-tasks-levels').html.includes('VibeCoders деңгейлері'), 'VibeCoders-те жоқ оқушыға деңгейлер жоқ');
+
+// Мұғалімде команда құрамын өзгерту батырмасы
+{ const h = boot({ role: 'teacher', id: 'nurlan' }, '#club-o-students').html;
+  assert.ok(h.includes('Командалар құрамы') && h.includes('data-act="teamedit"'), 'команда құрамы'); }

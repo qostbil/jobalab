@@ -522,7 +522,8 @@
       body = (DB ? `<div class="c s12"><button class="btn" data-act="addstudent" data-club="${cid}">${ic('plus')}Оқушы қосу</button> <button class="btn g" data-act="resetpw" data-club="${cid}">Жаңа құпиясөз</button> <span class="k">Логин мен құпиясөзді сайт жасайды, оқушыға сіз бересіз.</span></div>` : '') + `<div class="c s12"><div class="tw"><table class="tbl"><thead><tr><th>Оқушы</th><th>Сынып</th><th>Команда</th>${cid === 'o' ? '<th>Деңгей</th><th>Есеп</th>' : ''}<th>Қатысу</th></tr></thead><tbody>${studs.map((s) => {
         const st = P.student(S, s), at = P.attendanceStats(S, s), lv = P.level(S, s);
         return `<tr><td style="display:flex;gap:8px;align-items:center">${avS(s, 's')}${nm(s)}</td><td>${esc(st.cls)}</td><td>${teams.filter((t) => t.memberIds.includes(s)).map((t) => esc(t.name)).join(', ')}</td>${cid === 'o' ? `<td>${lv.name}</td><td>${lv.solved}</td>` : ''}<td>${at.pct ?? '—'}${at.pct != null ? '%' : ''}</td></tr>`;
-      }).join('')}</tbody></table></div></div>`;
+      }).join('')}</tbody></table></div></div>
+        <div class="c s12"><h4>Командалар құрамы</h4>${teams.map((t) => `<div class="li">${ic('users')}<div class="t">${esc(t.name)}<small>${t.memberIds.length} оқушы · жауапты: ${t.responsibleId ? nm(t.responsibleId) : '—'}</small></div><button class="btn g sm" data-act="teamedit" data-t="${t.id}">Құрамын өзгерту</button></div>`).join('') || empty('Команда жоқ')}</div>`;
     } else if (tab === 'tasks') {
       const tasks = S.tasks.filter((t) => t.clubId === cid);
       body = `<div class="c s7"><h4>Берілген тапсырмалар</h4>${tasks.map((t) => { const tm = P.team(S, t.teamId); const sent = tm.memberIds.length - P.missing(S, t).length; return `<div class="li">${clubDot(cid)}<div class="t">${esc(t.title)}<small>${esc(tm.name)} · ${t.kind === 'team' ? 'командалық' : 'жеке'} · ${t.max} ұпай · ${sent}/${tm.memberIds.length} жіберді</small></div><span class="chip ${P.daysFrom(t.due) < 0 ? '' : 'b'}">${dmy(t.due)}</span></div>`; }).join('') || empty('Тапсырма әлі берілмеген')}</div>
@@ -829,6 +830,11 @@
         (f) => DB.resetPassword(f.get('s'))
           .then((x) => ask('Жаңа құпиясөз', `<p>${nm(f.get('s'))}</p><p>Құпиясөз: <b>${esc(x.password)}</b></p><p class="k" style="margin:0">Құпиясөз тек қазір көрінеді, оқушыға беріңіз.</p>`, 'Түсіндім', () => {}))
           .catch((e) => toast(e.message || 'Жасалмады'))); },
+    teamedit: (el) => { const t = P.team(S, el.dataset.t), ids = clubStudents(t.clubId);
+      ask(`${esc(t.name)}: құрамы`, `${ids.map((s) => `<label class="chk"><input type="checkbox" name="s" value="${s}" ${t.memberIds.includes(s) ? 'checked' : ''} ${s === t.responsibleId ? 'disabled' : ''}>${nm(s)} · ${esc(P.student(S, s).cls)}${s === t.responsibleId ? ' <span class="k">(жауапты)</span>' : ''}</label>`).join('')}<p class="k" style="margin:0">Тізімде үйірменің басқа командаларындағы оқушылар да бар. Жаңа оқушыны «Оқушы қосу» арқылы қосасыз.</p>`, 'Сақтау',
+        (f) => { const want = new Set([...f.getAll('s'), t.responsibleId].filter(Boolean));
+          for (const s of ids) { const add = want.has(s), r = P.setMember(S, t.id, s, add); if (r.error) return toast(r.error); if (r.changed) sync('set_member', { p_team: t.id, p_student: s, p_add: add }); }
+          toast('Команда құрамы сақталды'); }); },
     regmany: (el) => { const c = S.competitions.find((x) => x.id === el.dataset.c);
       const elig = clubStudents(c.clubId).filter((s) => c.grades.includes(P.student(S, s).grade));
       ask(`${esc(c.title)}: тіркеу`, elig.map((s) => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="s" value="${s}" ${c.registered.includes(s) ? 'checked' : ''} style="min-height:auto">${nm(s)} · ${esc(P.student(S, s).cls)}</label>`).join('') || empty('Бұл сыныптарда үйірме оқушысы жоқ'), 'Сақтау',

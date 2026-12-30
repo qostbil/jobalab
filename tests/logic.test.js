@@ -174,6 +174,13 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
     const m = P.monitor(S2, ['o']); assert.ok(m.some((r) => r.sid === 's5' && r.behind), 's5 артта қалып жатыр (қатысу 0%)');
     assert.ok(m.every((r, i) => i === 0 || m[i - 1].behind >= r.behind), 'артта қалғандар жоғарыда');
     assert.ok(P.monitor(S2, ['o'], 't7').every((r) => ['s7', 's8'].includes(r.sid)), 'команда сүзгісі'); }
+  // Команда құрамы: қосу, шығару, жауаптыны шығаруға болмайды
+  { const S4 = seed(), t = S4.teams[0], other = S4.students.find((x) => !t.memberIds.includes(x.id)).id;
+    assert.ok(P.setMember(S4, t.id, other, true).changed && t.memberIds.includes(other));
+    assert.ok(!P.setMember(S4, t.id, other, true).changed, 'қайталап қосу өзгертпейді');
+    assert.ok(P.setMember(S4, t.id, other, false).changed && !t.memberIds.includes(other));
+    assert.ok(P.setMember(S4, t.id, t.responsibleId, false).error && t.memberIds.includes(t.responsibleId), 'жауапты оқушы қалады');
+    assert.ok(P.setMember(S4, 'жоқ', other, true).error); }
   // Деңгейден өту үшін сол деңгейдің практикалық тапсырмасы жеткілікті, ретімен
   { const S3 = seed();
     assert.strictEqual(P.levelProgress(S3, 's1')[0].state, 'done'); assert.strictEqual(P.levelProgress(S3, 's1')[1].state, 'current');

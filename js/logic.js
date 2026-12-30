@@ -155,6 +155,16 @@
   const levelProgress = (S, sid) => LV().map((l) => ({ n: l.n, title: l.title, know: l.know, make: l.make, steps: l.steps || [], work: workOf(S, sid)[l.n],
     state: passed(S, sid, l.n) ? 'done' : l.n === levelOf(S, sid) ? 'current' : 'locked' }));
   const allLevelsDone = (S, sid) => LV().every((l) => passed(S, sid, l.n));
+  // Мұғалім команда құрамын өзгертеді: оқушыны қосады не шығарады. Жауапты оқушыны алдымен ауыстыру керек.
+  function setMember(S, teamId, sid, add) {
+    const t = S.teams.find((x) => x.id === teamId);
+    if (!t || !S.students.some((x) => x.id === sid)) return { error: 'Команда не оқушы табылмады' };
+    const has = t.memberIds.includes(sid);
+    if (add) { if (!has) t.memberIds.push(sid); return { ok: true, changed: !has }; }
+    if (t.responsibleId === sid) return { error: 'Алдымен командаға басқа жауапты оқушы тағайындаңыз' };
+    t.memberIds = t.memberIds.filter((x) => x !== sid);
+    return { ok: true, changed: has };
+  }
   // Мұғалімге: үйірме оқушыларының жіберген деңгей жұмыстары, ең жаңасы жоғарыда
   const levelWorks = (S, sids) => sids.flatMap((sid) => Object.entries(workOf(S, sid)).map(([n, w]) => ({ sid, n: Number(n), url: w.url, at: w.at })))
     .sort((a, b) => (b.at || '').localeCompare(a.at || '') || b.n - a.n);
@@ -458,7 +468,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks,
+    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks, setMember,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;
