@@ -51,6 +51,8 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
   }
   const first = await bootDb(null, '');
   assert.ok(first.loading.includes('Жүктелуде') && first.html.includes('name="password"') && !first.html.includes('data-act="reset"'), 'базада логин мен құпиясөз формасы');
+  const op = await bootDb(null, '#open'); await new Promise((r) => setTimeout(r, 0));
+  assert.ok(op.app.innerHTML.includes('&lt;i&gt;Ашық') && !/undefined|NaN/.test(op.app.innerHTML), 'аккаунтсыз ашық бет');
   assert.ok(first.html.includes('data-act="ghsignin"'), 'базада GitHub арқылы кіру батырмасы');
   // GitHub-тан тікелей: мұғалім ұйымның реполары мен issue-ларын көреді, жобаға байланған репо карточкада
   { const g = { repo: 'qostbil/live', lang: '', commits: 7, prs: 1, issues: 1, last: null, people: [], tasks: [{ n: 5, title: '<b>Мәзір</b>', who: [{ id: 's1', name: 'x' }] }] };

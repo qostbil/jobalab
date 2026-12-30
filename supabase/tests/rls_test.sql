@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f ../migrations/009_club_github_org.sql -f ../migrations/010_teacher_projects.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f ../migrations/009_club_github_org.sql -f ../migrations/010_teacher_projects.sql -f ../migrations/011_comments_open.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -111,6 +111,18 @@ select pbl_add_project('p8', 'Мұғалім жобасы', '', null, null, 'o',
 select pg_temp.fails($q$ select pbl_add_project('p9', 'x', '', null, null, 'r', 'public', null, 'org') $q$);    -- бөтен үйірме
 select pg_temp.fails($q$ select pbl_add_project('p9', 'x', '', null, 't8', null, 'team', null, 'org') $q$);     -- командада мүше емес
 do $$ begin assert (select visibility from pbl_projects where id = 'p8') = 'public'; end $$;
+-- Пікірлер (011_comments_open.sql): тек ашық жобаға; авторы не мұғалім өшіреді
+select pbl_add_comment('c1', 'p8', 'Мұғалімнен');
+select pg_temp.as_user(:B);
+select pbl_add_comment('c2', 'p8', ' Керемет ');
+select pg_temp.fails($q$ select pbl_add_comment('c3', 'p1', 'x') $q$);   -- лицей жобасы ашық емес
+select pg_temp.fails($q$ select pbl_add_comment('c3', 'p8', '  ') $q$);   -- бос
+select pg_temp.fails($q$ select pbl_delete_comment('c1') $q$);            -- бөтен пікір
+select pg_temp.fails($q$ insert into pbl_project_comments values ('c4', 'p8', auth.uid(), 'x', 'x') $q$);
+do $$ begin assert (select array_agg(body order by id) from pbl_project_comments) = array['Мұғалімнен', 'Керемет']; end $$;
+select pbl_delete_comment('c2'); select pbl_add_comment('c5', 'p8', 'Тағы');
+select pg_temp.as_user(:T1);
+select pbl_delete_comment('c5');
 do $$ begin assert (select count(*) from pbl_projects where id = 'p2') = 1, 'мұғалім өз үйірмесінің команда жобасын көреді'; end $$;
 
 -- Профиль, баптау, жетістік (004_profile.sql)
@@ -225,6 +237,7 @@ select pg_temp.fails($q$ select pbl_release_github() $q$);
 do $$ begin
   assert (select (role, cls, grade, github) = ('student', '8A', 8, 'newbie') from pbl_people where id = auth.uid());
   assert (select array_agg(id) from pbl_projects) = array['p8'], 'командасыз оқушы тек мұғалім жобасын көреді';
+  assert (select count(*) from pbl_project_comments) = 0 and not pbl_can_comment('p8'), 'командасыз оқушы пікірлерді көрмейді, жазбайды';
   assert (select count(*) from pbl_people where role = 'student') = 1, 'тек өзін көреді';
 end $$;
 select pg_temp.as_user(:C);
@@ -298,5 +311,8 @@ select pg_temp.fails($q$ select count(*) from pbl_people $q$);
 select pg_temp.fails($q$ select pbl_add_solve('x', 'y') $q$);
 select pg_temp.fails($q$ select count(*) from pbl_projects $q$);
 select pg_temp.fails($q$ select pbl_github_login() $q$);
+select pg_temp.fails($q$ select count(*) from pbl_project_comments $q$);
+select pg_temp.fails($q$ select pbl_add_comment('c9', 'p8', 'x') $q$);
+do $$ begin assert (select array_agg(id) from pbl_open_projects()) = array['p8'], 'аккаунтсыз тек мұғалім жобалары'; end $$;
 reset role;
 \echo 'RLS тексерісі өтті'

@@ -401,6 +401,25 @@
   const projectsMine = (S, sid) => projectsFor(S, sid).filter((x) => !x.teamId && x.ownerId === sid);
   const projectsTeam = (S, sid) => projectsFor(S, sid).filter((x) => x.teamId);
   const gallery = (S) => (S.projects || []).filter((x) => x.visibility === 'public');
+  // Ашық жобаға пікір: мұғалім, жоба иесі және командасы бар оқушы (базада pbl_can_comment)
+  const canComment = (S, id, x) => !!x && x.visibility === 'public' && (x.ownerId === id || !!teacher(S, id) || teamsOf(S, id).length > 0);
+  const commentsOf = (S, pid) => (S.comments || []).filter((c) => c.projectId === pid).sort((a, b) => (a.at < b.at ? -1 : 1));
+  function addComment(S, id, pid, body) {
+    body = String(body || '').trim();
+    if (!canComment(S, id, (S.projects || []).find((x) => x.id === pid))) return { error: 'Бұл жобаға пікір жаза алмайсыз' };
+    if (!body) return { error: 'Пікіріңізді жазыңыз' };
+    if (body.length > 500) return { error: 'Пікір 500 таңбадан аспасын' };
+    const c = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), projectId: pid, authorId: id, name: (student(S, id) || teacher(S, id)).name, body, at: new Date().toISOString() };
+    (S.comments = S.comments || []).push(c);
+    return c;
+  }
+  const canDeleteComment = (S, id, c) => c.authorId === id || !!teacher(S, id);
+  function deleteComment(S, id, cid) {
+    const c = (S.comments || []).find((x) => x.id === cid);
+    if (!c || !canDeleteComment(S, id, c)) return { error: 'Бұл пікірді өшіре алмайсыз' };
+    S.comments = S.comments.filter((x) => x !== c);
+    return {};
+  }
   const teacherProjects = (S) => (S.projects || []).filter((x) => teacher(S, x.ownerId));
 
   // --- кіру мен тіркелу (демо) ---
@@ -518,7 +537,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery, teacherProjects, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks, setMember,
+    projectsMine, projectsTeam, gallery, teacherProjects, canComment, commentsOf, addComment, canDeleteComment, deleteComment, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks, setMember,
     ROLES, teamless, setRole, saveClub, recruits, createTeam, renameTeam, deleteTeam,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };

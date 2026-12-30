@@ -124,6 +124,12 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
   assert.ok(P.addProject(T, 'nurlan', { title: 'Сабақ', teamId: 't8' }).error, 'мұғалім командада мүше емес');
   assert.ok(P.addProject(T, 'nurlan', { title: 'Сабақ', visibility: 'lyceum' }).id);
   assert.ok(P.gallery(T).some((x) => x.title === 'Сабақ' && x.ownerId === 'nurlan') && P.teacherProjects(T).length === 1);
+  // Пікір: тек ашық жобаға, командасы бар оқушы не мұғалім; өшіретін авторы не мұғалім
+  const lone = P.registerStudent(T, { name: 'Жаңа Оқушы', cls: '8A', login: 'jana.o' }).id, cm = P.addComment(T, 's1', 'p2', ' Керемет ');
+  assert.ok(cm.body === 'Керемет' && P.commentsOf(T, 'p2').length === 1 && P.commentsOf(T, 'p1').length === 0);
+  assert.ok(P.addComment(T, 's1', pt.id, 'x').error && P.addComment(T, lone, 'p2', 'x').error && P.addComment(T, 's1', 'p2', ' ').error && P.addComment(T, 's1', 'p2', 'x'.repeat(501)).error);
+  assert.ok(P.deleteComment(T, 's13', cm.id).error, 'бөтен оқушы өшірмейді');
+  assert.ok(!P.deleteComment(T, 'nurlan', cm.id).error && !P.commentsOf(T, 'p2').length);
 }
 
 // Профиль, байланыстар, баптаулар, портфолио
