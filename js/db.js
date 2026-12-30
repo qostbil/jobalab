@@ -54,10 +54,13 @@
     return { id: uid, role: p.role === 'teacher' ? 'teacher' : r.pbl_teams.some((t) => t.responsible_id === uid) ? 'resp' : 'student' };
   }
 
+  // Кірген күй (сессия) біткен: токен ескірген не жарамсыз
+  const expired = (e) => Number(e?.status) === 401 || /jwt expired|invalid jwt|refresh token|session (not found|missing)/i.test(String(e?.message || ''));
   // Supabase қатесін оқушыға түсінікті мәтінге айналдырады: қате логин, желі жоқ, база жауап бермейді.
   function errorText(e) {
     const msg = String(e?.message || ''), st = Number(e?.status) || 0;
     if (/invalid login credentials|invalid_credentials/i.test(msg) || e?.code === 'invalid_credentials') return 'Логин не құпиясөз қате';
+    if (expired(e)) return 'Сессия бітті. Қайта кіріңіз.';
     if (/email not confirmed/i.test(msg)) return 'Аккаунт әлі расталмаған. Мұғаліміңізге хабарласыңыз.';
     if (st === 429 || /rate limit|too many/i.test(msg)) return 'Тым көп талпыныс. Бірнеше минуттан кейін қайта көріңіз.';
     if (e?.name === 'TypeError' || /failed to fetch|networkerror|network request failed|load failed/i.test(msg)) return 'Интернет жоқ сияқты. Байланысты тексеріп, қайта көріңіз.';
@@ -68,11 +71,13 @@
   let sb = null, cfg = null;
   const fail = (error) => { if (error) throw error; };
   const API = {
-    toState, roleOf, errorText,
+    toState, roleOf, errorText, expired,
     connect(c) { cfg = c; sb = root.supabase.createClient(c.supabaseUrl, c.supabaseKey); },
     email: (login) => (login.includes('@') ? login.trim() : `${login.trim().toLowerCase()}@${cfg.loginDomain}`),
     async signIn(login, password) { fail((await sb.auth.signInWithPassword({ email: API.email(login), password })).error); },
     async signOut() { await sb.auth.signOut(); },
+    // Сессия біткенде не басқа қойындыда шыққанда сайт кіру бетіне қайтады
+    onSignedOut(cb) { sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') cb(); }); },
     async userId() { const { data } = await sb.auth.getSession(); return data.session?.user?.id || null; },
     // shortcut: әр кесте бір сұраныспен, Supabase әдепкі шегі 1000 жол; қатысу мен есептер көбейгенде күн бойынша сүзу керек.
     async load(uid) {

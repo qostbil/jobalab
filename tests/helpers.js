@@ -92,21 +92,22 @@ const rows = toRows(seed());
 async function bootDb(user, hash, data = rows) {
   const app = { innerHTML: '' }, calls = [];
   const ctx = {
+    toasts: [],
     console, setTimeout, Date, Math, JSON, String, Number, Object, Array, Set, Promise,
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     location: { hash, replace(h) { this.hash = h; } },
-    document: { getElementById: () => app, addEventListener() {}, title: '' },
+    document: { getElementById: () => app, addEventListener() {}, title: '', body: { append(el) { ctx.toasts.push(el.textContent); } }, createElement: () => ({ remove() {}, setAttribute() {}, insertAdjacentHTML() {} }) },
     addEventListener() {}, supabase: {},
     PBL_CONFIG: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk', loginDomain: 'pbl.local' },
   };
   ctx.window = ctx;
   vm.createContext(ctx);
   for (const f of ['js/i18n.js', 'js/db.js', 'js/data.js', 'js/guide.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
-  ctx.PBL_DB = { ...ctx.PBL_DB, connect() {}, userId: async () => user?.id || null, load: async (uid) => ({ S: DBM.toState(data), me: DBM.roleOf(data, uid) }), call: async (fn, a) => calls.push([fn, a]) };
+  ctx.PBL_DB = { ...ctx.PBL_DB, connect() {}, userId: async () => user?.id || null, load: async (uid) => ({ S: DBM.toState(data), me: DBM.roleOf(data, uid) }), call: async (fn, a) => calls.push([fn, a]), onSignedOut: (cb) => { ctx.signedOut = cb; } };
   vm.runInContext(read('js/app.js'), ctx, { filename: 'js/app.js' });
   const loading = app.innerHTML;
   await new Promise((r) => setTimeout(r, 0));
-  return { html: app.innerHTML, loading, calls };
+  return { html: app.innerHTML, loading, calls, ctx, app };
 }
 
 module.exports = { read, seed, DBM, boot, bootDb, views, toRows, rows };

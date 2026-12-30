@@ -24,6 +24,7 @@ assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
   assert.ok(t({ message: 'upstream error', status: 503 }).startsWith('База жауап бермей'));
   assert.ok(t({ message: 'Email not confirmed', status: 400 }).startsWith('Аккаунт әлі расталмаған'));
   assert.ok(t(null).startsWith('База жауап бермей'), 'бос қате құламайды');
+  assert.ok(t({ message: 'JWT expired', status: 401 }).startsWith('Сессия бітті') && DBM.expired({ status: 401 }) && !DBM.expired({ status: 400 }));
 }
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 
@@ -33,6 +34,10 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
     const demo = boot(u && DBM.roleOf(rows, u.id), h).html, db = await bootDb(u, h);
     // «Оқушы қосу» тек базада болады, қалғаны бірдей болуы керек.
     assert.strictEqual(db.html.replace(/<div class="c s12"><button class="btn" data-act="addstudent"[\s\S]*?<\/div>/, '').replace(/\s+/g, ' '), u ? demo.replace(/\s+/g, ' ') : db.html.replace(/\s+/g, ' '), `${h} (${u?.id}): база режимінде бет өзгеше`);
+  }
+  // Сессия біткенде кіру бетіне қайтады: басқа қойындыда шыққанда да, сақтау кезінде токен ескіргенде де
+  { const b = await bootDb({ id: 's1' }, '#s'); assert.ok(!b.app.innerHTML.includes('name="password"'));
+    b.ctx.signedOut(); assert.ok(b.app.innerHTML.includes('name="password"') && b.ctx.location.hash === '#login' && b.ctx.toasts.some((x) => x.includes('Сессия бітті')), 'шыққанда кіру беті');
   }
   const first = await bootDb(null, '');
   assert.ok(first.loading.includes('Жүктелуде') && first.html.includes('name="password"') && !first.html.includes('data-act="reset"'), 'базада логин мен құпиясөз формасы');

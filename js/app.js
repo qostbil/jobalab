@@ -25,7 +25,8 @@
   }
   const save = () => { if (!DB) store.set(KEY, JSON.stringify(S)); };
   // Экранда бірден өзгереді, базаға фонда жазылады; база қабылдамаса, деректер қайта жүктеледі.
-  const sync = (fn, args) => DB && DB.call(fn, args).catch((e) => { toast('Сақталмады: ' + (e.message || 'қате')); reload(); });
+  const sync = (fn, args) => DB && DB.call(fn, args).catch((e) => { if (DB.expired(e)) return signedOut(); toast('Сақталмады: ' + (e.message || 'қате')); reload(); });
+  function signedOut() { uid = null; me = null; S = null; location.hash = '#login'; render(); toast('Сессия бітті. Қайта кіріңіз.'); }
   async function reload() {
     try { uid = await DB.userId(); ({ S, me } = uid ? await DB.load(uid) : { S: null, me: null }); }
     catch (e) { S = null; me = null; toast(DB.errorText(e)); }
@@ -743,7 +744,7 @@
       (f) => { const st = P.findByGithub(S, f.get('gh')); if (st) enter(st.id); else toast('Бұл GitHub аккаунты әлі ешбір оқушыға байланбаған. Алдымен логинмен кіріп, GitHub-ты байланыстырыңыз.'); }),
     cfsignin: () => ask('ClassFlow арқылы кіру', '<p class="k" style="margin:0">ClassFlow-дағы логин мен құпиясөз. Демода дайын аккаунттың логині жеткілікті.</p><label>ClassFlow логині<input name="login" required autocapitalize="none" spellcheck="false"></label><label>Құпиясөз<input name="password" type="password" required></label>', 'Кіру',
       (f) => { const st = P.findByLogin(S, f.get('login')); if (st) enter(st.id); else toast('ClassFlow-да мұндай логин табылмады (демо)'); }),
-    logout: async () => { if (DB) { await DB.signOut(); uid = null; } me = null; store.del(UKEY); location.hash = '#login'; render(); },
+    logout: async () => { if (DB) { uid = null; await DB.signOut(); } me = null; store.del(UKEY); location.hash = '#login'; render(); },
     editprof: () => { const isT = me.role === 'teacher', p = isT ? P.teacher(S, me.id) : P.student(S, me.id);
       ask('Профильді өңдеу', `<label>Аты-жөні<input name="name" required maxlength="80" value="${esc(p.name)}"></label><label>Өзім туралы<textarea name="bio" rows="3" maxlength="300">${esc(p.bio || '')}</textarea></label><label>Дағдыларым (үтір арқылы)<input name="skills" maxlength="330" value="${esc((p.skills || []).join(', '))}" placeholder="мысалы, Python, HTML, робототехника"></label><fieldset class="colors"><legend>Аватар түсі</legend>${PCOLORS.map((c) => `<label><input type="radio" name="color" value="${c}" ${p.color === c ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</fieldset>${isT ? '' : '<p class="k" style="margin:0">Сыныбыңызды мұғалім өзгертеді.</p>'}`, 'Сақтау',
         (f) => { const r = P.updateProfile(S, isT ? 'teacher' : 'student', me.id, { name: f.get('name'), bio: f.get('bio'), skills: f.get('skills'), color: f.get('color') });
@@ -853,5 +854,5 @@
     if (id === 'demo-in' || id === 'demo-up') { e.preventDefault(); ACTS[id === 'demo-in' ? 'demoin' : 'demoup'](new FormData(e.target)); }
   });
   window.addEventListener('hashchange', render);
-  if (DB) { DB.connect(cfg); S = undefined; render(); reload(); } else render();
+  if (DB) { DB.connect(cfg); DB.onSignedOut(() => { if (uid) signedOut(); }); S = undefined; render(); reload(); } else render();
 })();
