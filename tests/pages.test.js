@@ -1,6 +1,6 @@
 // node tests/pages.test.js — төрт рөлдің беттері демо режимде, DOM-сыз.
 const assert = require('assert');
-const { boot, views } = require('./helpers.js');
+const { boot, views, seed } = require('./helpers.js');
 
 for (const [u, h, needle] of views) {
   const { html } = boot(u, h);
@@ -26,8 +26,9 @@ assert.ok(boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html.includ
 assert.ok(!boot({ role: 'student', id: 's1' }, '#s-projects').html.includes('Робот жолының симуляторы'), 'менің жобамда бөтен жоба жоқ');
 const prof = boot({ role: 'student', id: 's1' }, '#s-profile').html;
 assert.ok(prof.includes('qostbil: оқу және жазу · өз реполарым: тек оқу (lyceum, olymp-solutions)') && prof.includes('data-act="ghaccess"'), 'GitHub рұқсаттары профильде');
-assert.ok(prof.includes('English · кейін') && prof.includes('Русский · кейін'), 'тілдер');
-assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html.includes('sethome'), 'ашылатын бет баптауы алынды');
+const sets = boot({ role: 'student', id: 's1' }, '#s-profile-settings').html;
+assert.ok(sets.includes('English · кейін') && sets.includes('Русский · кейін'), 'тілдер');
+assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile-settings').html.includes('sethome'), 'ашылатын бет баптауы алынды');
 const gal = boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html;
 assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JobaLab ішінде қазақша');
 // Тапсырмалардың үш көрінісі, жоба беті, командалар, мұғалімнің бақылау тақтасы
@@ -49,3 +50,17 @@ assert.ok(!boot({ role: 'student', id: 's9' }, '#s-tasks-levels').html.includes(
 // Мұғалімде команда құрамын өзгерту батырмасы
 { const h = boot({ role: 'teacher', id: 'nurlan' }, '#club-o-students').html;
   assert.ok(h.includes('Командалар құрамы') && h.includes('data-act="teamedit"'), 'команда құрамы'); }
+
+// Мәзір: «Ұйымдар»; бірнеше командасы бар ұйым басылса командалар тізімі, біреу болса бірден сол команда
+{ const T = { role: 'teacher', id: 'bagdaulet' }, o = boot(T, '#club-o').html, r = boot(T, '#club-r').html;
+  assert.ok(o.includes('Ұйымдар') && !o.includes('Үйірмелерім') && o.includes('href="#m-team-t7"') && !r.includes('class="subnav"'), 'мұғалім: тізім тек бірнеше командасы бар ұйымда');
+  const one = boot(T, '#m-team-t7').html; assert.ok(one.includes('data-team="t7"') && !one.includes('data-team="t8"') && one.includes('class="subnav"'), 'бір команданың беті');
+  assert.ok(!boot({ role: 'teacher', id: 'nurlan' }, '#m-team-fll').html.includes('data-team="fll"'), 'бөтен команда ашылмайды');
+  assert.ok(boot({ role: 'student', id: 's1' }, '#s').html.includes('href="#s-team-t8"'), 'бір командасы бар оқушы бірден соған өтеді');
+  const S = seed(); S.teams.push({ id: 'x2', clubId: 'o', name: 'Екінші', memberIds: ['s1'] });
+  const at = (h) => boot({ role: 'student', id: 's1' }, h, S).html;
+  assert.ok(at('#s').includes('href="#s-team-o"')); assert.ok(at('#s-team-o').includes('class="subnav"') && !at('#s-team-o').includes('Код-24»</h4>'));
+  const x2 = at('#s-team-x2'); assert.ok(x2.includes('Екінші <span') && !x2.includes('8-сынып командасы <span'), 'таңдалған команда ғана'); }
+// Профиль: баптаулар бөлек бөлімшеде
+{ const p = boot({ role: 'student', id: 's1' }, '#s-profile').html, st = boot({ role: 'student', id: 's1' }, '#s-profile-settings').html;
+  assert.ok(p.includes('8B · оқушы') && p.includes('Байланысқан аккаунттар') && !p.includes('Хабарландырулар') && st.includes('Хабарландырулар') && st.includes('data-act="pwd"')); }

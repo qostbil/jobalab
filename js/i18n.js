@@ -5,7 +5,7 @@
   const DICT = {
     kk: {
       'nav.home': 'Басты бет', 'nav.tasks': 'Тапсырмалар', 'nav.myProjects': 'Жобаларым', 'nav.projects': 'Жобалар',
-      'nav.comps': 'Жарыстар', 'nav.myTeam': 'Командам', 'nav.teams': 'Командалар', 'nav.profile': 'Профилім', 'nav.settings': 'Баптаулар',
+      'nav.comps': 'Жарыстар', 'nav.myTeam': 'Командам', 'nav.teams': 'Командалар', 'nav.profile': 'Профиль',
       'set.title': 'Баптаулар', 'set.theme': 'Түрі', 'set.dark': 'Қараңғы', 'set.light': 'Жарық', 'set.lang': 'Тілі', 'set.later': 'кейін',
       'set.home': 'Кіргенде ашылатын бет', 'set.privacy': 'Профилімді кім көреді', 'set.notify': 'Хабарландырулар',
       'gh.title': 'GitHub-ты байланыстыру', 'gh.login': 'GitHub логиніңіз', 'gh.org': 'qostbil ұйымының реполары', 'gh.own': 'Өз репозиторийлерім (өзім таңдаймын)', 'gh.pick': 'Қай реполарға рұқсат беремін', 'gh.data': 'GitHub-тан',
