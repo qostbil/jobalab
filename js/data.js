@@ -46,7 +46,7 @@
         { id: 't8', clubId: 'o', name: '8-сынып командасы', memberIds: ['s1', 's2', 's3', 's4', 's5', 's6'], responsibleId: 's2' },
         { id: 't7', clubId: 'o', name: '7-сынып командасы', memberIds: ['s7', 's8'], responsibleId: 's7' },
         { id: 'fll', clubId: 'r', name: 'FLL командасы', memberIds: ['s9', 's10', 's11', 's4'], responsibleId: 's9' },
-        { id: 'k24', clubId: 'v', name: '«Код-24»', memberIds: ['s12', 's13', 's1', 's3'], responsibleId: 's12' },
+        { id: 'k24', clubId: 'v', name: '«Код-24»', memberIds: ['s12', 's13', 's1', 's3'], responsibleId: 's12', roles: { s12: 'pm', s13: 'dev', s1: 'design' } },
       ],
       competitions: [
         { id: 'c1', clubId: 'o', title: 'OPE-3', date: iso(2), place: 'Онлайн', grades: [7, 8], registered: ['s1', 's2', 's3', 's7'] },

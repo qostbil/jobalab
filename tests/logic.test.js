@@ -181,6 +181,22 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
     assert.ok(P.setMember(S4, t.id, other, false).changed && !t.memberIds.includes(other));
     assert.ok(P.setMember(S4, t.id, t.responsibleId, false).error && t.memberIds.includes(t.responsibleId), 'жауапты оқушы қалады');
     assert.ok(P.setMember(S4, 'жоқ', other, true).error); }
+  // Ұйым мен команда басқару: мұғалім бәрін, жауапты оқушы тек өз командаластарымен команда құрады
+  { const S5 = seed(), T = { role: 'teacher', id: 'nurlan' }, R = { role: 'resp', id: 's2' };
+    const c = P.saveClub(S5, 'nurlan', '', { name: 'Дизайн клубы', short: 'Дизайн', color: '#112233', room: '' });
+    assert.ok(P.club(S5, c.id) && P.teacher(S5, 'nurlan').clubIds.includes(c.id));
+    assert.ok(P.saveClub(S5, 'nurlan', 'r', { name: 'Бөтен', short: 'Бөтен', color: '#112233' }).error, 'бөтен ұйым');
+    assert.ok(P.saveClub(S5, 'nurlan', '', { name: 'XX', short: 'XX', color: 'red;x' }).error, 'түс');
+    const t = P.createTeam(S5, T, c.id, ' Альфа '); assert.strictEqual(t.name, 'Альфа'); assert.deepStrictEqual(t.memberIds, []);
+    assert.ok(P.createTeam(S5, T, 'r', 'Бета').error && P.createTeam(S5, T, 'o', ' ').error);
+    assert.ok(P.renameTeam(S5, t.id, 'Гамма').ok && P.team(S5, t.id).name === 'Гамма' && P.renameTeam(S5, t.id, '').error);
+    const mine = P.createTeam(S5, R, 'o', 'Менікі', ['s1']); assert.deepStrictEqual([mine.memberIds, mine.responsibleId], [['s2', 's1'], 's2']);
+    assert.ok(P.createTeam(S5, R, 'o', 'Жоқ', ['s7']).error, 'басқа команданың оқушысы'); assert.ok(P.createTeam(S5, R, 'v', 'Жоқ').error, 'жауапты емес ұйым');
+    assert.ok(P.createTeam(S5, { role: 'student', id: 's1' }, 'o', 'Жоқ').error, 'жай оқушы');
+    P.setRole(S5, mine.id, 's1', 'test'); assert.strictEqual(mine.roles.s1, 'test'); P.setRole(S5, mine.id, 's1', ''); assert.ok(!mine.roles.s1);
+    P.setResponsible(S5, mine.id, ''); assert.ok(!mine.responsibleId);
+    assert.ok(P.deleteTeam(S5, 't8').error && P.team(S5, 't8'), 'тапсырмасы бар команда қалады'); assert.ok(P.deleteTeam(S5, mine.id).ok && !P.team(S5, mine.id));
+    P.team(S5, 'fll').memberIds = ['s9', 's10']; assert.deepStrictEqual(P.teamless(S5).map((x) => x.id), ['s11']); }
   // Деңгейден өту үшін сол деңгейдің практикалық тапсырмасы жеткілікті, ретімен
   { const S3 = seed();
     assert.strictEqual(P.levelProgress(S3, 's1')[0].state, 'done'); assert.strictEqual(P.levelProgress(S3, 's1')[1].state, 'current');
