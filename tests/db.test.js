@@ -54,16 +54,20 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
   assert.ok(first.html.includes('data-act="ghsignin"'), 'базада GitHub арқылы кіру батырмасы');
   // GitHub-тан тікелей: мұғалім ұйымның реполары мен issue-ларын көреді, жобаға байланған репо карточкада
   { const g = { repo: 'qostbil/live', lang: '', commits: 7, prs: 1, issues: 1, last: null, people: [], tasks: [{ n: 5, title: '<b>Мәзір</b>', who: [{ id: 's1', name: 'x' }] }] };
-    const gh = async (token, org, repos) => { assert.ok(token === 'tok' && org === 'qostbil' && repos.length === 1 && repos[0] === 'Qostbil/live'); return { org: [g], all: { 'qostbil/live': g } }; };
+    const gh = async (token, orgs, repos) => { assert.ok(token === 'tok' && orgs.join() === 'qostbil' && repos.length === 1 && repos[0] === 'Qostbil/live'); return { orgs: { qostbil: [g] }, all: { 'qostbil/live': g } }; };
     const data = { ...rows, pbl_projects: rows.pbl_projects.map((x, i) => (i ? x : { ...x, gh: null, gh_repo: 'Qostbil/live' })) };
     const pr = await bootDb({ id: 'bagdaulet' }, '#m-projects', data, gh); assert.strictEqual(pr.html.split('<b>qostbil/live</b>').length, 3, 'жобада да, ұйым тізімінде де');
     const ts = await bootDb({ id: 'bagdaulet' }, '#m-tasks', data, gh); assert.ok(ts.html.includes('&lt;b&gt;Мәзір') && ts.html.includes('issue #5') && !/undefined|NaN/.test(ts.html), 'issue тізімі');
+    const club = await bootDb({ id: 'bagdaulet' }, '#club-v', data, gh), other = await bootDb({ id: 'bagdaulet' }, '#club-o', data, gh);
+    assert.ok(club.html.includes('<b>qostbil/live</b>') && !other.html.includes('qostbil/live'), 'ұйым тек байланған үйірменің бетінде');
+    assert.ok((await bootDb({ id: 'bagdaulet' }, '#club-v-tasks', data, gh)).html.includes('issue #5'));
+    assert.ok((await bootDb({ id: 'bagdaulet' }, '#club-v', data, async () => ({ orgs: { qostbil: null }, all: {} }))).html.includes('мұндай ұйым табылмады'));
     const bad = await bootDb({ id: 'bagdaulet' }, '#m-projects', data, async () => { throw new Error('x'); }); assert.ok(bad.html.includes('GitHub жауап бермей тұр'));
     assert.ok((await bootDb({ id: 'bagdaulet' }, '#m-projects')).html.includes('data-act="ghlink"'), 'байланбаған мұғалімге батырма');
   }
   assert.ok(DBM.errorText({ code: 'identity_already_exists' }).includes('басқа JobaLab аккаунтына'));
   // GitHub-пен алғаш кірген адам тіркелу формасын көреді; командасыз жаңа оқушының беттері құламайды
-  const reg = (await bootDb({ id: 'жаңа' }, '#s', rows, async () => ({ org: [], all: {} }))).html;
+  const reg = (await bootDb({ id: 'жаңа' }, '#s', rows, async () => ({ orgs: {}, all: {} }))).html;
   assert.ok(reg.includes('id="register"') && reg.includes('name="cls"') && reg.includes('data-act="ghrelease"'), 'тіркелу формасы');
   const solo = { ...empty, pbl_clubs: rows.pbl_clubs, pbl_people: [{ id: 'N', role: 'student', name: 'Жаңа Оқушы', cls: '8A', grade: 8, vc_level: 1, solved_before: 0 }] };
   for (const h of ['#s', '#s-tasks', '#s-projects', '#s-comps', '#s-team', '#s-profile']) { const r = await bootDb({ id: 'N' }, h, solo); assert.ok(!/undefined|NaN|\[object|Бірдеңе дұрыс болмады/.test(r.html), h + ': командасыз оқушы'); }

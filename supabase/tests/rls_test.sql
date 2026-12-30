@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f ../migrations/009_club_github_org.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -197,6 +197,9 @@ set role authenticated;
 select pg_temp.as_user(:A);
 select pbl_github_login();
 select pbl_set_project_repo('p2', 'student-a/game');
+select pg_temp.fails($q$ select pbl_set_project_repo('p2', 'qostbil/game') $q$);    -- ұйым әлі ешбір үйірмеге байланбаған
+reset role; update pbl_clubs set github_org = 'QostBil' where id = 'v'; set role authenticated;
+select pg_temp.fails($q$ select pbl_set_club_org('v', 'my-org') $q$);               -- оқушы ұйымды байламайды
 select pbl_set_project_repo('p2', 'qostbil/game');
 select pg_temp.fails($q$ select pbl_set_project_repo('p2', 'someone/game') $q$);     -- бөтен аккаунт
 select pg_temp.fails($q$ select pbl_set_project_repo('p2', 'qostbil/a b') $q$);      -- пішімі қате
@@ -248,6 +251,12 @@ select pg_temp.as_user(:T1);
 select pbl_save_club('dz', 'Дизайн клубы', 'Дизайн', '#112233', '');
 select pbl_save_club('dz', 'Дизайн клубы 2', 'Дизайн', '#112233', '101');
 do $$ begin assert (select name = 'Дизайн клубы 2' and room = '101' from pbl_clubs where id = 'dz') and pbl_teaches('dz'); end $$;
+select pbl_set_club_org('dz', 'my-org');
+do $$ begin assert (select github_org from pbl_clubs where id = 'dz') = 'my-org'; end $$;
+select pbl_set_club_org('dz', '');
+do $$ begin assert (select github_org from pbl_clubs where id = 'dz') is null; end $$;
+select pg_temp.fails($q$ select pbl_set_club_org('dz', 'a b') $q$);
+select pg_temp.fails($q$ select pbl_set_club_org('r', 'my-org') $q$);              -- бөтен үйірме
 select pg_temp.fails($q$ select pbl_save_club('r', 'Бөтен', 'Бөтен', '#112233', '') $q$);
 select pg_temp.fails($q$ select pbl_save_club('zz', 'Түс', 'Түс', 'red;}', '') $q$);
 select pg_temp.fails($q$ select pbl_save_club('a-b', 'Id', 'Id', '#112233', '') $q$);

@@ -19,7 +19,7 @@
     for (const p of r.pbl_progress) (progress[p.student_id] ||= {})[p.topic] = p.pct;
     return {
       version: 2, db: true,
-      clubs: r.pbl_clubs.map((c) => ({ id: c.id, name: c.name, short: c.short, color: c.color, room: c.room || '', topics: c.topics || [] })),
+      clubs: r.pbl_clubs.map((c) => ({ id: c.id, name: c.name, short: c.short, color: c.color, room: c.room || '', topics: c.topics || [], githubOrg: c.github_org || undefined })),
       sessions: r.pbl_sessions.filter((s) => teamClub[s.team_id]).map((s) => ({ clubId: teamClub[s.team_id], teamId: s.team_id, day: s.day, time: s.time })),
       teachers: r.pbl_people.filter((p) => p.role === 'teacher').map((p) => clean({ id: p.id, name: p.name,
         clubIds: r.pbl_club_teachers.filter((c) => c.teacher_id === p.id).map((c) => c.club_id), ...profile(p) })),

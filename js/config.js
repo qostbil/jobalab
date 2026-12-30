@@ -5,6 +5,4 @@ window.PBL_CONFIG = {
   supabaseKey: 'sb_publishable_X1YnKHhoBgRMr-hFxN7zWA_lgvKIgL5',
   // Оқушы логинмен кіреді: «aruzhan» → aruzhan@pbl.local. supabase/functions/pbl-create-student ішіндегі PBL_LOGIN_DOMAIN-мен бірдей болсын.
   loginDomain: 'pbl.local',
-  // Реполары мен issue-лары мұғалімге тікелей көрінетін GitHub ұйымы. 007_github_auth.sql ішіндегі атаумен бірдей болсын.
-  githubOrg: 'qostbil',
 };
