@@ -69,7 +69,7 @@ function toRows(S) {
       ...S.students.map((s) => ({ id: s.id, role: 'student', name: s.name, cls: s.cls, grade: s.grade, solved_before: s.solvedBefore || 0, vc_level: S.vcLevel[s.id] || 1, ...prof(s, 's:') }))],
     pbl_vc_work: Object.entries(S.vcWork || {}).flatMap(([sid, w]) => Object.entries(w).map(([n, x]) => ({ student_id: sid, level: Number(n), url: x.url, at: x.at }))),
     pbl_achievements: (S.achievements || []).map((a) => ({ id: a.id, student_id: a.studentId, club_id: a.clubId, title: a.title, result: a.result, year: a.year, level: a.level })),
-    pbl_clubs: S.clubs.map((c) => ({ ...c })),
+    pbl_clubs: S.clubs.map((c) => ({ ...c, github_org: c.id === 'v' ? 'qostbil' : null })),
     pbl_club_teachers: S.teachers.flatMap((t) => t.clubIds.map((c) => ({ club_id: c, teacher_id: t.id }))),
     pbl_teams: S.teams.map((t) => ({ id: t.id, club_id: t.clubId, name: t.name, responsible_id: t.responsibleId })),
     pbl_team_members: S.teams.flatMap((t) => t.memberIds.map((m) => ({ team_id: t.id, student_id: m, role: n(t.roles?.[m]) }))),
@@ -100,7 +100,7 @@ async function bootDb(user, hash, data = rows, github = null) { // github: PBL_G
     location: { hash, replace(h) { this.hash = h; } },
     document: { getElementById: () => app, addEventListener() {}, title: '', body: { append(el) { ctx.toasts.push(el.textContent); } }, createElement: () => ({ remove() {}, setAttribute() {}, insertAdjacentHTML() {} }) },
     addEventListener() {}, setInterval() {}, supabase: {},
-    PBL_CONFIG: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk', loginDomain: 'pbl.local', githubOrg: 'qostbil' },
+    PBL_CONFIG: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk', loginDomain: 'pbl.local' },
   };
   ctx.window = ctx;
   vm.createContext(ctx);

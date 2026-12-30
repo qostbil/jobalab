@@ -7,8 +7,10 @@
   const FIELDS = `fragment R on Repository { nameWithOwner pushedAt primaryLanguage { name } pullRequests(states: OPEN) { totalCount }
     issues(states: OPEN, first: 20, orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number title assignees(first: 5) { nodes { login } } } }
     defaultBranchRef { target { ... on Commit { history(first: 30) { totalCount nodes { messageHeadline committedDate author { name user { login } } } } } } } }`;
-  // shortcut: ұйымның соңғы өзгерген 50 репосы және жобалардың алғашқы 50 репосы; одан асса беттеп оқу керек.
-  const query = (org, repos) => `query { organization(login: ${JSON.stringify(org)}) { repositories(first: 50, orderBy: { field: PUSHED_AT, direction: DESC }) { nodes { ...R } } }
+  const ORG = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/;
+  // shortcut: әр ұйымның соңғы өзгерген 50 репосы және жобалардың алғашқы 50 репосы; одан асса беттеп оқу керек.
+  const query = (orgs, repos) => `query { __typename
+    ${orgs.map((o, i) => (ORG.test(o) ? `o${i}: organization(login: ${JSON.stringify(o)}) { repositories(first: 50, orderBy: { field: PUSHED_AT, direction: DESC }) { nodes { ...R } } }` : '')).join('\n')}
     ${repos.filter((r) => REPO.test(r)).slice(0, 50).map((r, i) => { const [o, n] = r.split('/'); return `r${i}: repository(owner: ${JSON.stringify(o)}, name: ${JSON.stringify(n)}) { ...R }`; }).join('\n')} } ${FIELDS}`;
 
   // GitHub жауабын жоба карточкасындағы gh пішініне келтіреді. idOf: GitHub логині → JobaLab id (жоқ болса undefined).
@@ -21,16 +23,17 @@
       tasks: r.issues.nodes.map((i) => ({ n: i.number, title: i.title, who: i.assignees.nodes.map((a) => ({ id: idOf(a.login), name: a.login })) })) };
   }
 
-  async function load(token, org, repos, idOf, day) {
-    const res = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: query(org, repos) }) });
+  // orgs: ұйым → реполары; ұйым табылмаса null
+  async function load(token, orgs, repos, idOf, day) {
+    const res = await fetch('https://api.github.com/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ query: query(orgs, repos) }) });
     if (res.status === 401) throw Object.assign(new Error('GitHub рұқсаты ескірген'), { status: 401 });
     const { data } = await res.json().catch(() => ({}));
     if (!data) throw new Error('GitHub жауап бермей тұр'); // табылмаған репо қате емес: оның орны null болып келеді
-    const { organization, ...named } = data, all = {};
-    const orgRepos = (organization?.repositories.nodes || []).filter(Boolean).map((r) => toGh(r, idOf, day));
-    for (const g of [...Object.values(named).filter(Boolean).map((r) => toGh(r, idOf, day)), ...orgRepos]) all[g.repo.toLowerCase()] = g;
-    return { org: orgRepos, all };
+    const all = {}, out = {}, put = (r) => { const g = toGh(r, idOf, day); return (all[g.repo.toLowerCase()] = g); };
+    for (const [k, v] of Object.entries(data)) if (/^r\d/.test(k) && v) put(v);
+    orgs.forEach((o, i) => { out[o.toLowerCase()] = data['o' + i] ? data['o' + i].repositories.nodes.filter(Boolean).map(put) : null; });
+    return { orgs: out, all };
   }
-  root.PBL_GITHUB = { parseRepo, query, toGh, load };
+  root.PBL_GITHUB = { ORG, parseRepo, query, toGh, load };
   if (typeof module !== 'undefined') module.exports = root.PBL_GITHUB;
 })(typeof window !== 'undefined' ? window : globalThis);

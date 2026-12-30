@@ -291,10 +291,11 @@
     const t = team(S, teamId);
     if (t.memberIds.includes(sid)) t.roles = { ...t.roles, [sid]: ROLES[role] ? role : undefined };
   }
-  function saveClub(S, tid, id, { name, short, color, room }) {
-    const v = { name: String(name || '').trim(), short: String(short || '').trim(), color, room: String(room || '').trim() };
+  function saveClub(S, tid, id, { name, short, color, room, githubOrg }) {
+    const v = { name: String(name || '').trim(), short: String(short || '').trim(), color, room: String(room || '').trim(), githubOrg: String(githubOrg || '').trim() || undefined };
     if (v.name.length < 2 || v.short.length < 2) return { error: 'Атауы мен қысқа атауын жазыңыз' };
     if (!/^#[0-9a-f]{6}$/i.test(color)) return { error: 'Түсін таңдаңыз' };
+    if (v.githubOrg && !LINKS.github.test(v.githubOrg)) return { error: 'GitHub ұйымының атауы: латын әрпі, сан және сызықша' };
     const t = teacher(S, tid);
     if (id) return t.clubIds.includes(id) ? Object.assign(club(S, id), v) : { error: 'Бұл ұйым сізге қатысты емес' };
     const c = { id: uid('c'), topics: [], ...v };
