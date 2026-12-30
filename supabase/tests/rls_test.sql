@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/008_team_manage.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -37,8 +37,6 @@ select pg_temp.fails($q$ select pbl_check_task('a2', auth.uid(), 5, '', false) $
 select pg_temp.fails($q$ select pbl_submit_attendance('x1', 't8', '{}') $q$);  -- жауапты емес
 select pg_temp.fails($q$ insert into pbl_solves (student_id, date, topic) values (auth.uid(), now(), 'x') $q$);  -- кестеге тікелей жазу жоқ
 select pg_temp.fails($q$ update pbl_people set vc_level = 9 $q$);
-select pg_temp.fails($q$ select pbl_link_github('bad name!') $q$);
-select pbl_link_github('student-b');
 
 -- A жауапты оқушы: қатысу жібереді, B-ның жұмысын бағалайды, өзінікін емес
 select pg_temp.as_user(:A);
@@ -121,9 +119,10 @@ select pbl_set_setting('privacy', 'teacher');
 select pg_temp.fails($q$ select pbl_set_setting('lang', 'en') $q$);
 select pg_temp.fails($q$ select pbl_set_setting('home', '#s') $q$);
 select pbl_set_link('classflow', 'Oqushy.B');
-select pbl_set_link('github', '');
+select pg_temp.fails($q$ select pbl_set_link('github', 'oqushy-b') $q$);               -- GitHub логині қолмен жазылмайды
 select pg_temp.fails($q$ select pbl_set_github_access('read', 'none', null) $q$);       -- GitHub байланбаған
-select pbl_set_link('github', 'oqushy-b');
+reset role; insert into auth.identities values (:B, 'email', '{}'), (:B, 'github', '{"user_name": "oqushy-b"}'); set role authenticated;
+do $$ begin assert pbl_github_login(), 'JobaLab адамы'; assert (select github from pbl_people where id = auth.uid()) = 'oqushy-b', 'логин GitHub жазбасынан алынады'; end $$;
 select pbl_set_github_access('write', 'read', array['notes']);
 select pg_temp.fails($q$ select pbl_set_github_access('none', 'none', null) $q$);
 select pg_temp.fails($q$ select pbl_set_github_access('none', 'read', '{}') $q$);       -- реполар таңдалмаған
@@ -138,7 +137,8 @@ do $$ begin
   assert (select classflow from pbl_people where id = auth.uid()) = 'oqushy.b', 'ClassFlow логині кіші әріппен';
   assert (select gh_access ->> 'org' from pbl_people where id = auth.uid()) = 'write';
 end $$;
-select pbl_set_link('github', '');
+reset role; delete from auth.identities where user_id = :B and provider = 'github'; set role authenticated;
+select pbl_github_login();
 do $$ begin assert (select gh_access from pbl_people where id = auth.uid()) is null, 'GitHub ажыратылса рұқсаттар өшеді'; end $$;
 select pg_temp.as_user(:A);
 select pg_temp.fails($q$ select pbl_set_link('classflow', 'oqushy.b') $q$);             -- басқа адамға байланған
@@ -187,6 +187,62 @@ select pg_temp.fails(format($q$ select pbl_set_member('t8', '%s', false) $q$, :A
 select pg_temp.as_user(:A);
 select pg_temp.fails(format($q$ select pbl_set_member('t8', '%s', false) $q$, :A));   -- оқушы өзгерте алмайды
 
+-- GitHub (007_github_auth.sql): жобаға тек иесі, тек qostbil не жоба мүшесінің расталған аккаунтының репосын байлайды
+reset role;
+insert into auth.identities values (:A, 'email', '{}'), (:A, 'github', '{"user_name": "Student-A"}');
+insert into auth.users values ('00000000-0000-0000-0000-0000000000d1'), ('00000000-0000-0000-0000-0000000000d2');
+insert into auth.identities values ('00000000-0000-0000-0000-0000000000d1', 'github', '{"user_name": "x1"}'),
+  ('00000000-0000-0000-0000-0000000000d2', 'github', '{"user_name": "x2"}'), ('00000000-0000-0000-0000-0000000000d2', 'email', '{}');
+set role authenticated;
+select pg_temp.as_user(:A);
+select pbl_github_login();
+select pbl_set_project_repo('p2', 'student-a/game');
+select pbl_set_project_repo('p2', 'qostbil/game');
+select pg_temp.fails($q$ select pbl_set_project_repo('p2', 'someone/game') $q$);     -- бөтен аккаунт
+select pg_temp.fails($q$ select pbl_set_project_repo('p2', 'qostbil/a b') $q$);      -- пішімі қате
+select pg_temp.as_user(:B);
+select pg_temp.fails($q$ select pbl_set_project_repo('p2', 'qostbil/other') $q$);    -- иесі емес
+do $$ begin assert (select gh_repo from pbl_projects where id = 'p2') = 'qostbil/game'; end $$;
+-- Өзі тіркелу: рөлі оқушы, екі рет болмайды, командасыз ештеңе көрмейді; мұғалім оны командаға қосады
+reset role;
+insert into auth.users values ('00000000-0000-0000-0000-0000000000d3');
+insert into auth.identities values ('00000000-0000-0000-0000-0000000000d3', 'github', '{"user_name": "newbie"}');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d3');
+do $$ begin assert not pbl_github_login(), 'әлі тіркелмеген'; end $$;
+select pg_temp.fails($q$ select pbl_register('Жаңа Оқушы', '12A') $q$);
+select pg_temp.fails($q$ select pbl_register('Ж', '8A') $q$);
+select pbl_register('Жаңа Оқушы', '8a');
+select pg_temp.fails($q$ select pbl_register('Жаңа Оқушы', '9A') $q$);
+select pg_temp.fails($q$ select pbl_release_github() $q$);
+do $$ begin
+  assert (select (role, cls, grade, github) = ('student', '8A', 8, 'newbie') from pbl_people where id = auth.uid());
+  assert (select count(*) from pbl_projects) = 0, 'командасыз оқушы бөтен жобаны көрмейді';
+  assert (select count(*) from pbl_people where role = 'student') = 1, 'тек өзін көреді';
+end $$;
+select pg_temp.as_user(:C);
+select pg_temp.fails($q$ select pbl_register('Бөтен', '8A') $q$);
+do $$ begin assert (select count(*) from pbl_people where name = 'Жаңа Оқушы') = 0; end $$;
+select pg_temp.as_user(:T1);
+do $$ begin assert (select count(*) from pbl_people where name = 'Жаңа Оқушы') = 1, 'мұғалім жаңа тіркелгенді көреді'; end $$;
+select pbl_set_member('t9', '00000000-0000-0000-0000-0000000000d3', true);
+select pg_temp.as_user(:T2);
+do $$ begin assert (select count(*) from pbl_people where name = 'Жаңа Оқушы') = 0, 'командаға кірген соң бөтен мұғалімге көрінбейді'; end $$;
+-- JobaLab-та логині бар адам: GitHub жазбасы босайды; басқа кіру жолы бар аккаунт сақталады
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d1');
+do $$ begin assert not pbl_github_login(); end $$;
+select pg_temp.fails($q$ select pbl_set_setting('lang', 'en') $q$);
+select pbl_release_github();
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000d2');
+select pbl_release_github();
+reset role;
+do $$ begin
+  assert not exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000d1'), 'бос аккаунт өшеді';
+  assert exists (select 1 from auth.users where id = '00000000-0000-0000-0000-0000000000d2'), 'бөтен аккаунт өшпейді';
+  assert (select count(*) from auth.identities where user_id = '00000000-0000-0000-0000-0000000000d2') = 1, 'тек GitHub жазбасы босайды';
+  assert (select count(*) from pbl_people where github is not null) = 2;
+end $$;
+
 -- Ұйым, команда, рөлдер (008_team_manage.sql)
 select pg_temp.as_user(:T1);
 select pbl_save_club('dz', 'Дизайн клубы', 'Дизайн', '#112233', '');
@@ -228,5 +284,6 @@ reset role; set role anon;
 select pg_temp.fails($q$ select count(*) from pbl_people $q$);
 select pg_temp.fails($q$ select pbl_add_solve('x', 'y') $q$);
 select pg_temp.fails($q$ select count(*) from pbl_projects $q$);
+select pg_temp.fails($q$ select pbl_github_login() $q$);
 reset role;
 \echo 'RLS тексерісі өтті'

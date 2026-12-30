@@ -26,11 +26,29 @@
   const save = () => { if (!DB) store.set(KEY, JSON.stringify(S)); };
   // Экранда бірден өзгереді, базаға фонда жазылады; база қабылдамаса, деректер қайта жүктеледі.
   const sync = (fn, args) => DB && DB.call(fn, args).catch((e) => { if (DB.expired(e)) return signedOut(); toast('Сақталмады: ' + (e.message || 'қате')); reload(); });
-  function signedOut() { uid = null; me = null; S = null; location.hash = '#login'; render(); toast('Сессия бітті. Қайта кіріңіз.'); }
+  function signedOut() { gh = { org: [], all: {}, error: '' }; uid = null; me = null; S = null; location.hash = '#login'; render(); toast('Сессия бітті. Қайта кіріңіз.'); }
+  // GitHub-тан тікелей оқылған деректер: org — ұйымның реполары, all — «иесі/репо» → деректері
+  let gh = { org: [], all: {}, error: '' };
+  const ghLive = (x) => (x.ghRepo && gh.all[x.ghRepo.toLowerCase()]) || x.gh;
+  async function refreshGh() {
+    const token = DB && me && DB.ghToken(uid), who = uid;
+    if (!token || document.hidden) return;
+    const people = Object.fromEntries([...S.teachers, ...S.students].filter((p) => p.github).map((p) => [p.github.toLowerCase(), p.id]));
+    const repos = [...new Set(S.projects.map((x) => x.ghRepo).filter(Boolean))];
+    let next;
+    try { next = { ...await window.PBL_GITHUB.load(token, cfg.githubOrg, repos, (l) => people[String(l).toLowerCase()], P.isoLocal), error: '' }; }
+    catch (e) { if (e.status === 401) DB.ghForget(); next = { ...gh, error: e.status === 401 ? '' : 'GitHub жауап бермей тұр, соңғы алынған деректер көрсетілген.' }; }
+    if (who !== uid || !me || (JSON.stringify(next) === JSON.stringify(gh) && DB.ghToken(uid))) return; // өзгеріс болмаса бет қайта салынбайды
+    gh = next; for (const x of S.projects) x.gh = ghLive(x);
+    render();
+  }
   async function reload() {
     try { uid = await DB.userId(); ({ S, me } = uid ? await DB.load(uid) : { S: null, me: null }); }
     catch (e) { S = null; me = null; toast(DB.errorText(e)); }
+    if (S) for (const x of S.projects) x.gh = ghLive(x);
     render();
+    const ghErr = DB.takeGhError(); if (ghErr) toast(ghErr);
+    refreshGh();
   }
 
   // ---------- көмекшілер ----------
@@ -112,6 +130,18 @@
   const accName = (a) => (a.role === 'teacher' ? P.teacher(S, a.id).name : P.student(S, a.id).name);
     const home = () => { if (!me) return '#login'; if (me.role !== 'teacher') return me.role === 'student' ? '#s' : '#r'; return '#m'; };
 
+  const CLASSES = ['7', '8', '9', '10', '11'].flatMap((g) => ['A', 'B', 'C'].map((p) => g + p));
+  // Кірген, бірақ JobaLab-та жоқ адам: GitHub-пен келсе, қай оқушы екенін жазып тіркеледі
+  function viewRegister() {
+    if (!DB.ghToken(uid)) return `<div class="login"><h1>Аккаунт әлі қосылмаған</h1><p>Мұғаліміңіз сізді үйірмеге қосқаннан кейін кіре аласыз. Не шығып, GitHub арқылы тіркеліңіз.</p><button class="btn g" data-act="logout">Шығу</button></div>`;
+    return `<div class="login"><div class="login-tb">${themeBtn()}</div><h1>Тіркелуді аяқтаңыз</h1><p>Мұғалім сізді тануы үшін толық аты-жөніңіз бен сыныбыңызды жазыңыз.</p>
+      <form class="c" id="register" style="max-width:360px;margin:0 auto;display:grid;gap:10px;text-align:left">
+        <label>Аты-жөні<input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
+        <label>Сынып<select name="cls" required><option value="">Таңдаңыз</option>${CLASSES.map((c) => `<option>${c}</option>`).join('')}</select></label>
+        <button class="btn">Тіркелу</button></form>
+      <div style="max-width:360px;margin:20px auto 0;display:grid;gap:10px;text-align:left"><span class="k">Мұғалім берген логиніңіз бар ма? Онда жаңадан тіркелмеңіз: логинмен кіріп, профильде GitHub-ты байланыстырыңыз.</span>
+        <button class="btn g sm" data-act="ghrelease">Менде логин бар</button><button class="btn g sm" data-act="logout">Шығу</button></div></div>`;
+  }
   function viewLogin() {
     if (DB) return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">Joba<b>Lab</b></span></div>
       <h1>Үйірмелер мен жобалар бір жерде</h1>
@@ -119,8 +149,13 @@
       <form class="c" id="signin" style="max-width:360px;margin:0 auto;display:grid;gap:10px;text-align:left">
         <label>Логин<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
         <label>Құпиясөз<input name="password" type="password" required autocomplete="current-password"></label>
-        <button class="btn">Кіру</button></form>
-      <p class="k">Құпиясөзді ұмытсаңыз, мұғаліміңізге айтыңыз.</p></div>`;
+        <button class="btn">Кіру</button>
+        <div class="or"><span>немесе</span></div>
+        <button type="button" class="btn wide gh" data-act="ghsignin">${GH_MARK}GitHub арқылы кіру</button></form>
+      <p class="k">Құпиясөзді ұмытсаңыз, мұғаліміңізге айтыңыз.</p>
+      <div style="max-width:360px;margin:20px auto 0;display:grid;gap:10px;text-align:left"><b>Аккаунтыңыз жоқ па?</b>
+        <button class="btn g" data-act="ghsignin">${GH_MARK}GitHub арқылы тіркелу</button>
+        <span class="k">Оқушы GitHub-пен кіріп, аты-жөні мен сыныбын жазады. Командаға мұғалім қосады.</span></div></div>`;
     // Демо: үш жол (тіркелу, GitHub, ClassFlow) және дайын аккаунттар. Нақтысы Supabase қосылғанда іске қосылады.
     const tab = loginTab === 'up' ? 'up' : 'in';
     const form = tab === 'in'
@@ -128,7 +163,7 @@
           <label>Құпиясөз<input name="password" type="password" required autocomplete="current-password"></label>
           <button class="btn wide">Кіру</button><p class="k">Демо: дайын аккаунттың логині (мысалы, aruzhan-t) және кез келген құпиясөз.</p></form>`
       : `<form id="demo-up" class="auth-f"><label>Аты-жөні<input name="name" required maxlength="80" autocomplete="name"></label>
-          <label>Сынып<select name="cls">${['7', '8', '9', '10', '11'].flatMap((g) => ['A', 'B', 'C'].map((p) => `<option>${g}${p}</option>`)).join('')}</select></label>
+          <label>Сынып<select name="cls">${CLASSES.map((c) => `<option>${c}</option>`).join('')}</select></label>
           <label>Логин<input name="login" required maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="латынша, мысалы, dana.s"></label>
           <label>Құпиясөз<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
           <button class="btn wide">Тіркелу</button><p class="k">Тіркелген соң мұғалім сізді үйірме мен командаға қосады.</p></form>`;
@@ -321,18 +356,33 @@
   function ghBlock(g, small) {
     if (!g) return '';
     const ago = (d) => { const n = -P.daysFrom(d); return n <= 0 ? 'бүгін' : n === 1 ? 'кеше' : n + ' күн бұрын'; };
-    if (small) return `<div class="k">${ic('gh')} ${g.commits} өзгеріс · соңғысы ${ago(g.last.date)}</div>`;
-    return `<div class="ghb"><div class="ghr">${ic('gh')}<b>${esc(g.repo)}</b><span class="chip">${esc(g.lang)}</span></div>
+    if (small) return `<div class="k">${ic('gh')} ${g.commits} өзгеріс${g.last ? ` · соңғысы ${ago(g.last.date)}` : ''}</div>`;
+    return `<div class="ghb"><div class="ghr">${ic('gh')}<b>${esc(g.repo)}</b>${g.lang ? `<span class="chip">${esc(g.lang)}</span>` : ''}</div>
       <div class="ghs"><span><b>${g.commits}</b> өзгеріс (commit)</span><span><b>${g.prs}</b> ашық PR</span><span><b>${g.issues}</b> тапсырма (issue)</span></div>
-      <div class="k">Соңғы өзгеріс: «${esc(g.last.msg)}» · ${nm(g.last.by)} · ${ago(g.last.date)}</div>
-      <div class="ghp2">${g.people.map((m) => avS(m, 's')).join('')}<span class="k">${g.people.length} қатысушы</span></div></div>`;
+      <div class="k">${g.last ? `Соңғы өзгеріс: «${esc(g.last.msg)}» · ${g.last.by ? personName(g.last.by) : esc(g.last.name)} · ${ago(g.last.date)}` : 'Әзірге өзгеріс жоқ'}</div>
+      <div class="ghp2">${g.people.filter((m) => P.student(S, m)).map((m) => avS(m, 's')).join('')}<span class="k">${g.people.length} қатысушы</span></div></div>`;
+  }
+  const personName = (id) => esc((P.student(S, id) || P.teacher(S, id))?.name ?? '—');
+  // GitHub issue-лары: ашық тапсырмалар, кімге берілгені
+  const ghIssues = (list) => list.flatMap((g) => (g.tasks || []).map((t) => `<div class="li"><div class="t">${esc(t.title)}<small>${esc(g.repo)} · issue #${t.n} · ${t.who.map((w) => (w.id ? personName(w.id) : esc(w.name))).join(', ') || 'ешкімге берілмеген'}</small></div><a class="btn g sm" href="https://github.com/${esc(g.repo)}/issues/${t.n}" target="_blank" rel="noopener">Ашу ↗</a></div>`)).join('');
+  // Мұғалімге: ұйымның реполары не issue-лары. Демода жоқ.
+  function orgBlock(kind) {
+    if (!DB) return '';
+    const head = `<h4 class="s12 sec-h">${ic('gh')}GitHub · ${esc(cfg.githubOrg)}</h4>`;
+    if (!DB.ghToken(uid)) return `${head}<div class="c s12 row-c"><span>Ұйымның жобалары мен тапсырмаларын тікелей көру үшін GitHub-пен байланысыңыз.</span><span class="sp"></span><button class="btn gh" data-act="ghlink">${GH_MARK}GitHub-пен байланысу</button></div>`;
+    const note = gh.error ? `<p class="k s12" style="margin:0">${esc(gh.error)}</p>` : '';
+    if (kind === 'issues') return `${head}${note}<div class="c s12">${ghIssues(gh.org) || empty('Ашық issue жоқ')}</div>`;
+    return `${head}${note}${gh.org.map((g) => `<article class="c s4 proj">${ghBlock(g)}<a class="more" href="https://github.com/${esc(g.repo)}" target="_blank" rel="noopener">GitHub-та ашу ↗</a></article>`).join('') || `<div class="c s12">${empty('Көрінетін репо жоқ. GitHub App ұйымға орнатылғанын тексеріңіз.')}</div>`}`;
+  }
+  function shotOf(x) {
+    const cl = x.clubId && P.club(S, x.clubId);
+    return x.url ? `<a class="shot" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}: сайтты ашу"><iframe src="${esc(x.url)}" loading="lazy" sandbox="allow-scripts" tabindex="-1" title="${esc(x.title)}"></iframe></a>`
+      : `<div class="shot none" style="--cc:${cl ? cl.color : 'var(--li)'}"><span>${esc(x.title.slice(0, 1))}</span><small>Сайты әлі жоқ</small></div>`;
   }
   function projCard(x, sid) {
     const tm = x.teamId && P.team(S, x.teamId), cl = x.clubId && P.club(S, x.clubId);
-    const shot = x.url ? `<a class="shot" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}: сайтты ашу"><iframe src="${esc(x.url)}" loading="lazy" sandbox="allow-scripts" tabindex="-1" title="${esc(x.title)}"></iframe></a>`
-      : `<div class="shot none" style="--cc:${cl ? cl.color : 'var(--li)'}"><span>${esc(x.title.slice(0, 1))}</span><small>Сайты әлі жоқ</small></div>`;
     const who = x.ownerId === sid ? 'Мен қостым' : nm(x.ownerId) + ' қосты';
-    return `<article class="c s4 proj">${shot}
+    return `<article class="c s4 proj">${shotOf(x)}
       <h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4>${x.desc ? `<p class="k" style="margin:0 0 4px">${esc(x.desc)}</p>` : ''}${ghBlock(x.gh)}
       <div class="k">${who}${cl ? ' · ' + esc(cl.short) : ''}${x.visibility ? ' · ' + VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div><a class="more" href="#s-project-${x.id}">Жобаны ашу →</a></article>`;
   }
@@ -346,7 +396,7 @@
     const tab = ui.ptab === 'team' ? 'team' : 'over';
     const body = tab === 'team'
       ? `<div class="c s12"><h4>Команда ${tm ? `<span class="chip b">${esc(tm.name)}</span>` : '<span class="chip">жеке жоба</span>'}</h4>${members.map((m) => `<div class="li">${avS(m, 's')}<div class="t">${nm(m)}<small>${esc(P.student(S, m)?.cls || '')} · ${role(m)}</small></div>${x.gh?.people.includes(m) ? '<span class="chip ok">GitHub-та өзгеріс жасаған</span>' : ''}</div>`).join('')}</div>`
-      : `<div class="c s7">${x.desc ? `<p style="margin:0 0 8px">${esc(x.desc)}</p>` : ''}<div class="k">${cl ? esc(cl.short) + ' · ' : ''}${x.visibility ? VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}</div>${x.url ? `<p>${extLink(x.url, 'Сайтты ашу ↗')}</p>` : ''}</div><div class="c s5"><h4>${tr('gh.data')}</h4>${ghBlock(x.gh) || empty('Репо әлі байланбаған')}</div>`;
+      : `<div class="c s7">${x.desc ? `<p style="margin:0 0 8px">${esc(x.desc)}</p>` : ''}<div class="k">${cl ? esc(cl.short) + ' · ' : ''}${x.visibility ? VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}</div>${x.url ? `<p>${extLink(x.url, 'Сайтты ашу ↗')}</p>` : ''}</div><div class="c s5"><h4>${tr('gh.data')}</h4>${ghBlock(x.gh) || empty(x.ghRepo ? esc(x.ghRepo) + ' байланған. Деректерін көру үшін GitHub-пен кіріңіз; репо жабық болса, сізге рұқсат керек.' : 'Репо әлі байланбаған')}${x.gh?.tasks?.length ? `<h4>Тапсырмалар (issue)</h4>${ghIssues([x.gh])}` : ''}${DB && x.ownerId === sid && !x.id.startsWith('fw') ? `<div class="row-c" style="gap:8px;margin-top:8px"><button class="btn g sm" data-act="projrepo" data-p="${esc(x.id)}">${x.ghRepo ? 'Репоны өзгерту' : 'Репо байланыстыру'}</button>${DB.ghToken(uid) ? '' : `<button class="btn g sm" data-act="ghlink">GitHub-пен байланысу</button>`}</div>` : ''}</div>`;
     return `<div class="hello"><h3>${esc(x.title)}</h3><span class="sp"></span><a class="btn g" href="#s-projects">Барлық жобалар</a></div>
       <div class="s12">${segBtns('ptab', tab, [['over', 'Шолу'], ['team', `Команда · ${members.length}`]])}</div>${body}`;
   }
@@ -581,12 +631,12 @@
     const idx = Math.max(0, isT ? ACCOUNTS.findIndex((a) => a.id === id) : S.students.findIndex((x) => x.id === id));
     const sub = isT ? `${p.clubIds.length} үйірме мұғалімі` : `${esc(p.cls)} · оқушы`;
     const skills = (p.skills || []).map((x) => `<span class="chip">${esc(x)}</span>`).join('');
-    const link = (kind, label, mark, val) => `<div class="li">${mark}<div class="t">${label}<small>${val ? 'Байланысқан: ' + esc(val) : 'Байланыспаған'}${kind === 'github' && val && p.ghAccess ? '<br>' + ghAccessText(p.ghAccess) : ''}</small></div>${val ? `${kind === 'github' ? `<button class="btn g sm" data-act="ghaccess">${tr('gh.access')}</button>` : ''}<button class="btn g sm" data-act="unlink" data-k="${kind}">Ажырату</button>` : `<button class="btn sm" data-act="link" data-k="${kind}">Байланыстыру</button>`}</div>`;
+    const link = (kind, label, mark, val) => `<div class="li">${mark}<div class="t">${label}<small>${val ? 'Байланысқан: ' + esc(val) : 'Байланыспаған'}${kind === 'github' && !DB && val && p.ghAccess ? '<br>' + ghAccessText(p.ghAccess) : ''}</small></div>${val ? `${kind === 'github' && !DB ? `<button class="btn g sm" data-act="ghaccess">${tr('gh.access')}</button>` : ''}<button class="btn g sm" data-act="unlink" data-k="${kind}">Ажырату</button>` : `<button class="btn sm" data-act="link" data-k="${kind}">Байланыстыру</button>`}</div>`;
     const hero = `<div class="hello hero prof-hero">${av(p.name, idx, 'xl', p.color)}<div class="hero-t"><span class="k">${sub}</span><h3>${esc(p.name)}</h3>${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : '<p class="k">Өзіңіз туралы қысқаша жазыңыз.</p>'}${skills ? `<div class="skills">${skills}</div>` : ''}</div><span class="sp"></span><button class="btn" data-act="editprof">${ic('user')}Профильді өңдеу</button></div>`;
     const links = `<div class="c s6"><h4>Байланысқан аккаунттар</h4>
       <div class="li"><img class="mark sm" src="img/logo.svg" alt=""><div class="t">JobaLab<small>${isT ? 'Мұғалім аккаунты' : 'Логин: ' + esc(P.loginOf(p))}</small></div><span class="chip ok">негізгі</span></div>
       ${link('github', 'GitHub', `<span class="lic">${ic('gh')}</span>`, p.github)}${link('classflow', 'ClassFlow', `<span class="lic">${cfMark}</span>`, p.classflow)}
-      <p class="k" style="margin:10px 0 0">${isT ? 'GitHub арқылы VibeCoders-тегі PR-ларды көресіз.' : 'GitHub VibeCoders тапсырмалары үшін, ClassFlow сабақ платформасымен бірге кіру үшін керек.'} Демо: нақты нұсқада байланыс GitHub пен ClassFlow-дың өз беті арқылы болады.</p></div>`;
+      <p class="k" style="margin:10px 0 0">${isT ? 'GitHub арқылы VibeCoders-тегі PR-ларды көресіз.' : 'GitHub VibeCoders тапсырмалары үшін, ClassFlow сабақ платформасымен бірге кіру үшін керек.'} ${DB ? 'GitHub-ты байланыстырғанда GitHub-тың өз беті ашылып, рұқсат сұрайды.' : 'Демо: нақты нұсқада байланыс GitHub пен ClassFlow-дың өз беті арқылы болады.'}</p></div>`;
     const seg = (name, val, opts) => `<div class="seg">${opts.map(([v, t]) => `<button type="button" data-act="setting" data-n="${name}" data-v="${v}" aria-pressed="${val === v}">${t}</button>`).join('')}</div>`;
     const chk = (k, t) => `<label class="chk"><input type="checkbox" data-act="setnotify" data-n="${k}" ${st.notify[k] ? 'checked' : ''}>${t}</label>`;
     const settings = `<div class="c s6"><h4>${tr('set.title')}</h4>
@@ -625,15 +675,15 @@
       <div class="c s12"><h4>Маған тексеруге келгендер <span class="k">${queue.length} жұмыс</span></h4>${queue.map((x) => reviewRow(x, 'teacher')).join('') || empty('Тексеретін жұмыс жоқ')}</div>` +
       cids.map((cid) => { const tasks = S.tasks.filter((t) => t.clubId === cid);
         return `<div class="c s4"><h4>${clubDot(cid)}${esc(P.club(S, cid).short)} <span class="sp"></span>${cid === 'v' ? '' : `<button class="btn g sm" data-act="addtask" data-club="${cid}">${ic('plus')}Беру</button>`}</h4>${tasks.map((t) => { const tm = P.team(S, t.teamId), total = t.source === 'github' && t.kind !== 'team' ? t.assignees.length : tm.memberIds.length, sent = total - P.missing(S, t).length;
-          return `<div class="li"><div class="t">${esc(t.title)}<small>${esc(tm.name)} · ${sent}/${total} жіберді${t.source === 'github' ? ' · issue #' + t.issue : ''}</small></div><span class="chip ${P.daysFrom(t.due) < 0 ? '' : 'b'}">${dmy(t.due)}</span></div>`; }).join('') || empty('Тапсырма жоқ')}${cid === 'v' ? '<div class="k" style="margin-top:8px">Жаңа тапсырма GitHub-та issue болып ашылады</div>' : ''}</div>`; }).join('');
+          return `<div class="li"><div class="t">${esc(t.title)}<small>${esc(tm.name)} · ${sent}/${total} жіберді${t.source === 'github' ? ' · issue #' + t.issue : ''}</small></div><span class="chip ${P.daysFrom(t.due) < 0 ? '' : 'b'}">${dmy(t.due)}</span></div>`; }).join('') || empty('Тапсырма жоқ')}${cid === 'v' ? '<div class="k" style="margin-top:8px">Жаңа тапсырма GitHub-та issue болып ашылады</div>' : ''}</div>`; }).join('') + orgBlock('issues');
   }
   function viewTeacherProjects() {
     const cids = myClubs(), studs = [...new Set(cids.flatMap(clubStudents))];
     const seen = new Set(), list = studs.flatMap((sid) => P.projectsFor(S, sid)).filter((x) => { const k = x.url + '|' + x.title; if (seen.has(k)) return false; seen.add(k); return true; });
     const card = (x) => { const tm = x.teamId && P.team(S, x.teamId);
-      return `<article class="c s4 proj"><a class="shot" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}: сайтты ашу"><iframe src="${esc(x.url)}" loading="lazy" sandbox="allow-scripts" tabindex="-1" title="${esc(x.title)}"></iframe></a>
-        <h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4><div class="k">${nm(x.ownerId)} · ${extLink(x.url, 'сайтты ашу ↗')}</div></article>`; };
-    return `<div class="hello"><h3>Оқушылардың жобалары</h3><span class="chip">${list.length} жоба</span></div>${list.map(card).join('') || `<div class="c s12">${empty('Оқушылар әлі жоба қоспады')}</div>`}`;
+      return `<article class="c s4 proj">${shotOf(x)}
+        <h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4>${ghBlock(x.gh)}<div class="k">${nm(x.ownerId)}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div></article>`; };
+    return `<div class="hello"><h3>Оқушылардың жобалары</h3><span class="chip">${list.length} жоба</span></div>${list.map(card).join('') || `<div class="c s12">${empty('Оқушылар әлі жоба қоспады')}</div>`}${orgBlock('repos')}`;
   }
   function viewTeacherComps() {
     return `<div class="hello"><h3>Жарыстар</h3></div>` + myClubs().map((cid) => `${clubHead(cid)}<div class="c s12">${compTable(cid)}<div style="margin-top:10px"><button class="btn g sm" data-act="addcomp" data-club="${cid}">${ic('plus')}Жарыс қосу</button></div></div>`).join('');
@@ -685,7 +735,7 @@
     const app = document.getElementById('app');
     const parts = location.hash.replace(/^#/, '').split('-').filter((x) => x && x !== 'login');
     if (DB && S === undefined) { app.innerHTML = `<div class="login">${loader()}</div>`; return; }
-    if (DB && uid && !me) { app.innerHTML = `<div class="login"><h1>Аккаунт әлі қосылмаған</h1><p>Мұғаліміңіз сізді үйірмеге қосқаннан кейін кіре аласыз.</p><button class="btn g" data-act="logout">Шығу</button></div>`; return; }
+    if (DB && uid && !me) { app.innerHTML = viewRegister(); document.title = 'JobaLab · Тіркелу'; return; }
     if (!me) { app.innerHTML = perch(viewLogin(), 'login'); document.title = 'JobaLab · Кіру'; return; }
     if (!parts.length) { location.replace(home()); return; }
     const [a, b, c] = parts;
@@ -723,6 +773,13 @@
   const gradeArgs = (t, el, f) => ({ p_task: t.id, p_student: el.dataset.m, p_score: Number(f.get('score')) || 0, p_comment: f.get('comment').trim(), p_redo: !!f.get('redo') });
   const prArgs = (el) => ({ p_task: el.dataset.t, p_author: el.dataset.m });
 
+  // GitHub-тың өз бетіне өту; қате болса сол жерде айтылады
+  const ghGo = (link) => DB.github(link).catch((e) => toast(DB.errorText(e)));
+  const REPO_BAD = 'Репоны «иесі/атауы» түрінде жазыңыз, мысалы qostbil/robot-sim';
+  const repoField = (v) => `<label>GitHub репосы (болса)<input name="ghrepo" list="gh-repos" maxlength="200" autocapitalize="none" spellcheck="false" value="${esc(v)}" placeholder="${esc(cfg.githubOrg)}/robot-sim"></label><datalist id="gh-repos">${gh.org.map((g) => `<option value="${esc(g.repo)}">`).join('')}</datalist><p class="k" style="margin:0">${esc(cfg.githubOrg)} ұйымының не жоба мүшесінің байланған GitHub аккаунтының репосы.</p>`;
+  const repoOf = (f) => { const v = String(f.get('ghrepo') || '').trim(); return v ? window.PBL_GITHUB.parseRepo(v) : ''; }; // null — қате жазылған
+  function setRepo(x, repo) { x.ghRepo = repo || undefined; x.gh = repo ? ghLive({ ghRepo: repo }) : undefined; sync('set_project_repo', { p_id: x.id, p_repo: repo }); refreshGh(); }
+
   const ACTS = {
     signin: async () => { const f = new FormData(document.getElementById('signin'));
       if (!String(f.get('login') || '').trim() || !f.get('password')) return toast('Логин мен құпиясөзді жазыңыз');
@@ -736,13 +793,14 @@
         <label>Кімдікі<select name="team"><option value="">Жеке жобам</option>${teams.map((t) => `<option value="${t.id}">Команда: ${esc(t.name)}</option>`).join('')}</select></label>
         ${teams.length ? `<fieldset class="ghp"><legend>Команда мүшелері</legend>${teams.map((t) => `<div class="k">${esc(t.name)}</div>${t.memberIds.filter((m) => m !== me.id).map((m) => `<label class="chk"><input type="checkbox" name="m" value="${m}" checked>${nm(m)}</label>`).join('')}`).join('')}<p class="k">Тек таңдалған командадағылар есепке алынады.</p></fieldset>` : ''}
         <fieldset class="ghp"><legend>Кімге көрінеді</legend>${opt('vis', 'team', 'Тек командаға', false)}${opt('vis', 'lyceum', 'Лицейге', true)}${opt('vis', 'public', 'Бәріне ашық (галерея)', false)}</fieldset>
-        <fieldset class="ghp"><legend>Репо қайда ашылады</legend>${opt('repo', 'org', 'qostbil ұйымында', true)}${opt('repo', 'own', 'Өз GitHub аккаунтымда', false)}<p class="k">Демо: нақты нұсқада репо GitHub App арқылы ашылады.</p></fieldset>
+        <fieldset class="ghp"><legend>Репо қайда ашылады</legend>${opt('repo', 'org', 'qostbil ұйымында', true)}${opt('repo', 'own', 'Өз GitHub аккаунтымда', false)}${DB ? '' : '<p class="k">Демо: нақты нұсқада репо GitHub App арқылы ашылады.</p>'}</fieldset>${DB ? repoField('') : ''}
         <label>Сайттың сілтемесі (болса)<input name="url" type="url" placeholder="https://..."></label>`, 'Қосу',
         (f) => { const team = f.get('team'), vis = f.get('vis') === 'team' && !team ? 'lyceum' : f.get('vis');
+          const repo = DB ? repoOf(f) : ''; if (repo === null) return toast(REPO_BAD);
           const r = P.addProject(S, me.id, { title: f.get('title'), desc: f.get('desc'), url: f.get('url'), teamId: team, clubId: team ? '' : f.get('club'), visibility: vis, memberIds: f.getAll('m'), repo: f.get('repo') });
           if (r.error) return toast(r.error);
           const np = S.projects.find((x) => x.id === r.id);
-          sync('add_project', { p_id: np.id, p_title: np.title, p_desc: np.desc, p_url: np.url, p_team: np.teamId || '', p_club: np.clubId || '', p_visibility: np.visibility, p_members: np.memberIds, p_repo: np.repo });
+          sync('add_project', { p_id: np.id, p_title: np.title, p_desc: np.desc, p_url: np.url, p_team: np.teamId || '', p_club: np.clubId || '', p_visibility: np.visibility, p_members: np.memberIds, p_repo: np.repo })?.then(() => repo && setRepo(np, repo));
           busy('Жоба жүктеліп жатыр', () => toast('Жоба қосылды', true)); }); },
     authtab: (el) => { loginTab = el.dataset.v; render(); },
     // Демо кіру: логин дайын оқушыға сәйкес келсе, сол оқушы болып кіреді.
@@ -752,11 +810,13 @@
     demoup: (f) => { const r = P.registerStudent(S, { name: f.get('name'), cls: f.get('cls'), login: f.get('login') });
       if (r.error) return toast(r.error);
       save(); toast('Тіркелдіңіз. Мұғалім сізді үйірмеге қосады.'); enter(r.id); },
-    ghsignin: () => ask('GitHub арқылы кіру', '<p class="k" style="margin:0">Нақты сайтта GitHub өз бетін ашып, рұқсат сұрайды. Демода GitHub логиніңізді жазыңыз.</p><label>GitHub логині<input name="gh" required maxlength="39" placeholder="мысалы, akbota-n"></label>', 'Кіру',
+    register: async (f) => { try { await DB.call('register', { p_name: f.get('name').trim(), p_cls: f.get('cls') }); location.hash = '#s'; await reload(); toast('Тіркелдіңіз. Мұғалім сізді командаға қосады.'); } catch (e) { toast('Тіркелу сәтсіз болды: ' + (e.message || 'қате')); } },
+    ghrelease: async () => { try { uid = null; await DB.releaseGithub(); toast('Логинмен кіріп, профильде GitHub-ты байланыстырыңыз.'); } catch (e) { toast(DB.errorText(e)); } reload(); },
+    ghsignin: () => DB ? ghGo(false) : ask('GitHub арқылы кіру', '<p class="k" style="margin:0">Нақты сайтта GitHub өз бетін ашып, рұқсат сұрайды. Демода GitHub логиніңізді жазыңыз.</p><label>GitHub логині<input name="gh" required maxlength="39" placeholder="мысалы, akbota-n"></label>', 'Кіру',
       (f) => { const st = P.findByGithub(S, f.get('gh')); if (st) enter(st.id); else toast('Бұл GitHub аккаунты әлі ешбір оқушыға байланбаған. Алдымен логинмен кіріп, GitHub-ты байланыстырыңыз.'); }),
     cfsignin: () => ask('ClassFlow арқылы кіру', '<p class="k" style="margin:0">ClassFlow-дағы логин мен құпиясөз. Демода дайын аккаунттың логині жеткілікті.</p><label>ClassFlow логині<input name="login" required autocapitalize="none" spellcheck="false"></label><label>Құпиясөз<input name="password" type="password" required></label>', 'Кіру',
       (f) => { const st = P.findByLogin(S, f.get('login')); if (st) enter(st.id); else toast('ClassFlow-да мұндай логин табылмады (демо)'); }),
-    logout: async () => { if (DB) { uid = null; await DB.signOut(); } me = null; store.del(UKEY); location.hash = '#login'; render(); },
+    logout: async () => { if (DB) { uid = null; gh = { org: [], all: {}, error: '' }; await DB.signOut(); } me = null; store.del(UKEY); location.hash = '#login'; render(); },
     editprof: () => { const isT = me.role === 'teacher', p = isT ? P.teacher(S, me.id) : P.student(S, me.id);
       ask('Профильді өңдеу', `<label>Аты-жөні<input name="name" required maxlength="80" value="${esc(p.name)}"></label><label>Өзім туралы<textarea name="bio" rows="3" maxlength="300">${esc(p.bio || '')}</textarea></label><label>Дағдыларым (үтір арқылы)<input name="skills" maxlength="330" value="${esc((p.skills || []).join(', '))}" placeholder="мысалы, Python, HTML, робототехника"></label><fieldset class="colors"><legend>Аватар түсі</legend>${PCOLORS.map((c) => `<label><input type="radio" name="color" value="${c}" ${p.color === c ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</fieldset>${isT ? '' : '<p class="k" style="margin:0">Сыныбыңызды мұғалім өзгертеді.</p>'}`, 'Сақтау',
         (f) => { const r = P.updateProfile(S, isT ? 'teacher' : 'student', me.id, { name: f.get('name'), bio: f.get('bio'), skills: f.get('skills'), color: f.get('color') });
@@ -765,7 +825,11 @@
       if (k === 'github') return ACTS.ghlink();
       ask(t + '-ты байланыстыру', `<label>${t} логиніңіз<input name="v" required maxlength="39" autocapitalize="none" spellcheck="false"></label><p class="k" style="margin:0">Демо: нақты нұсқада ${t}-тың өз беті ашылып, рұқсат сұрайды.</p>`, 'Байланыстыру',
         (f) => { const r = P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, f.get('v')); if (!r.error) sync('set_link', { p_kind: k, p_login: f.get('v').trim() }); toast(r.error || t + ' байланысты'); }); },
-    unlink: (el) => { const k = el.dataset.k; P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, ''); sync('set_link', { p_kind: k, p_login: '' }); save(); toast((k === 'github' ? 'GitHub' : 'ClassFlow') + ' ажыратылды'); render(); },
+    projrepo: (el) => { const x = S.projects.find((p) => p.id === el.dataset.p);
+      ask('Репо байланыстыру', repoField(x.ghRepo || ''), 'Сақтау', (f) => { const r = repoOf(f); if (r === null) return toast(REPO_BAD); setRepo(x, r); }); },
+    unlink: async (el) => { const k = el.dataset.k;
+      if (DB && k === 'github') { try { await DB.unlinkGithub(); toast('GitHub ажыратылды'); } catch (e) { toast(DB.errorText(e)); } gh = { org: [], all: {}, error: '' }; return reload(); }
+      P.setLink(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, k, ''); sync('set_link', { p_kind: k, p_login: '' }); save(); toast((k === 'github' ? 'GitHub' : 'ClassFlow') + ' ажыратылды'); render(); },
     setting: (el) => { const r = P.setSetting(S, me.role === 'teacher' ? 'teacher' : 'student', me.id, el.dataset.n, el.dataset.v); if (!r.error) sync('set_setting', { p_name: el.dataset.n, p_value: String(el.dataset.v) }); save(); if (r.error) toast(r.error); render(); },
     retry: () => location.reload(),
     tview: (el) => { ui.tview = el.dataset.v; render(); },
@@ -815,7 +879,7 @@
     approve: (el) => { const ok = P.approvePR(S, el.dataset.t, el.dataset.m, me.id); if (ok) sync('approve_pr', prArgs(el)); toast(ok ? 'Мақұлдадыңыз. Демо: нақтысы GitHub-та жасалады.' : 'Өз жұмысыңызды мақұлдай алмайсыз'); save(); render(); },
     merge: (el) => { const ok = P.mergePR(S, el.dataset.t, el.dataset.m, me.id, me.role === 'teacher'); if (ok) sync('merge_pr', prArgs(el)); toast(ok ? 'Біріктірілді деп белгіленді. Демо: нақты Merge GitHub-та.' : 'Merge үшін автордан басқа біреудің мақұлдауы керек'); save(); render(); },
     redopr: (el) => { P.subFor(S, el.dataset.t, el.dataset.m).status = 'redo'; sync('return_pr', prArgs(el)); save(); toast('Түзетуге қайтарылды'); render(); },
-    ghlink: () => ask(tr('gh.title'), ghConsent(), tr('gh.ok'),
+    ghlink: () => DB ? ghGo(!(me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id)).github) : ask(tr('gh.title'), ghConsent(), tr('gh.ok'),
       (f) => { const login = f.get('gh').trim(), r = ghSave(f, login); if (r.error) return toast(r.error);
         sync('set_link', { p_kind: 'github', p_login: login }); syncGh(f); toast('GitHub байланысты'); }),
     ghaccess: () => { const p = me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id);
@@ -883,9 +947,10 @@
   function enter(sid) { me = { role: P.responsibleTeams(S, sid).length ? 'resp' : 'student', id: sid }; store.set(UKEY, JSON.stringify(me)); location.hash = home(); render(); }
   document.addEventListener('submit', (e) => {
     const id = e.target.id;
+    if (id === 'register') { e.preventDefault(); ACTS.register(new FormData(e.target)); }
     if (id === 'signin') { e.preventDefault(); ACTS.signin(); }
     if (id === 'demo-in' || id === 'demo-up') { e.preventDefault(); ACTS[id === 'demo-in' ? 'demoin' : 'demoup'](new FormData(e.target)); }
   });
   window.addEventListener('hashchange', render);
-  if (DB) { DB.connect(cfg); DB.onSignedOut(() => { if (uid) signedOut(); }); S = undefined; render(); reload(); } else render();
+  if (DB) { DB.connect(cfg); DB.onSignedOut(() => { if (uid) signedOut(); }); S = undefined; render(); reload(); setInterval(refreshGh, 60000); document.addEventListener('visibilitychange', refreshGh); } else render();
 })();

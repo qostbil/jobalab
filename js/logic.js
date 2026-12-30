@@ -363,7 +363,7 @@
     repo = repo || 'org';
     if (!['org', 'own'].includes(repo)) return { error: 'Репо орны белгісіз' };
     S.projects = S.projects || [];
-    const p = { id: 'p' + (S.projects.length + 1), ownerId: sid, teamId: tm ? tm.id : null, clubId, title, desc, url, visibility, memberIds: members, repo };
+    const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ownerId: sid, teamId: tm ? tm.id : null, clubId, title, desc, url, visibility, memberIds: members, repo };
     S.projects.push(p);
     return { id: p.id };
   }
@@ -389,7 +389,7 @@
       const st = tasks.map((t) => taskState(S, t, sid));
       const done = st.filter((x) => x === 'checked' || x === 'submitted').length, late = st.filter((x) => x === 'late').length;
       const gh = projs.filter((x) => x.gh && x.memberIds?.includes(sid)).map((x) => x.gh);
-      const dates = [...tasks.map((t) => t.subs[sid]?.at), ...S.solves.filter((x) => x.studentId === sid).map((x) => x.date), ...gh.map((g) => g.last.date), ...S.attendance.filter((a) => a.marks[sid] && a.marks[sid] !== 'a').map((a) => a.date)].filter(Boolean).sort();
+      const dates = [...tasks.map((t) => t.subs[sid]?.at), ...S.solves.filter((x) => x.studentId === sid).map((x) => x.date), ...gh.map((g) => g.last?.date), ...S.attendance.filter((a) => a.marks[sid] && a.marks[sid] !== 'a').map((a) => a.date)].filter(Boolean).sort();
       const last = dates[dates.length - 1] || null, att = attendanceStats(S, sid).pct;
       const why = [late && `${late} тапсырма кешікті`, att !== null && att < 70 && `қатысу ${att}%`, (!last || daysFrom(last) < -7) && (last ? `${-daysFrom(last)} күн белсенді емес` : 'әлі белсенділік жоқ')].filter(Boolean);
       return { sid, done, total: tasks.length, late, commits: gh.reduce((n, g) => n + g.commits, 0), prs: gh.reduce((n, g) => n + g.prs, 0), last, att, behind: why.length > 0, why };

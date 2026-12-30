@@ -35,14 +35,15 @@ assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
   assert.strictEqual(exact.length, 1000, 'дәл 1000 жол: екінші бет бос');
   await assert.rejects(DBM.readAll(async () => ({ error: { message: 'x' } })), 'қате жоғалмайды');
 })();
+const DEMO_NOTE = 'Демо: нақты нұсқада байланыс GitHub пен ClassFlow-дың өз беті арқылы болады.';
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 
 (async () => {
   for (const [u, h] of views) {
     // Базада рөлді сайт өзі анықтайды (жауапты оқушы = бір командаға жауапты), демоны да сол рөлмен ашамыз.
     const demo = boot(u && DBM.roleOf(rows, u.id), h).html, db = await bootDb(u, h);
-    // «Оқушы қосу» тек базада болады, қалғаны бірдей болуы керек.
-    assert.strictEqual(db.html.replace(/<div class="c s12"><button class="btn" data-act="addstudent"[\s\S]*?<\/div>/, '').replace(/\s+/g, ' '), u ? demo.replace(/\s+/g, ' ') : db.html.replace(/\s+/g, ' '), `${h} (${u?.id}): база режимінде бет өзгеше`);
+    // «Оқушы қосу» мен GitHub ұйымының блогы тек базада, GitHub рұқсаттарының терезесі тек демода болады, қалғаны бірдей болуы керек.
+    assert.strictEqual(db.html.replace(/<div class="c s12"><button class="btn" data-act="addstudent"[\s\S]*?<\/div>/, '').replace(/<h4 class="s12 sec-h"><svg[^>]*>(?:(?!<\/svg>).)*<\/svg>GitHub · qostbil<\/h4><div class="c s12 row-c">[\s\S]*?<\/button><\/div>/, '').replace('GitHub-ты байланыстырғанда GitHub-тың өз беті ашылып, рұқсат сұрайды.', DEMO_NOTE).replace(/\s+/g, ' '), u ? demo.replace(/<br>qostbil: [^<]*/, '').replace(/<button class="btn g sm" data-act="ghaccess">[^<]*<\/button>/, '').replace(/\s+/g, ' ') : db.html.replace(/\s+/g, ' '), `${h} (${u?.id}): база режимінде бет өзгеше`);
   }
   // Сессия біткенде кіру бетіне қайтады: басқа қойындыда шыққанда да, сақтау кезінде токен ескіргенде де
   { const b = await bootDb({ id: 's1' }, '#s'); assert.ok(!b.app.innerHTML.includes('name="password"'));
@@ -50,6 +51,22 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
   }
   const first = await bootDb(null, '');
   assert.ok(first.loading.includes('Жүктелуде') && first.html.includes('name="password"') && !first.html.includes('data-act="reset"'), 'базада логин мен құпиясөз формасы');
+  assert.ok(first.html.includes('data-act="ghsignin"'), 'базада GitHub арқылы кіру батырмасы');
+  // GitHub-тан тікелей: мұғалім ұйымның реполары мен issue-ларын көреді, жобаға байланған репо карточкада
+  { const g = { repo: 'qostbil/live', lang: '', commits: 7, prs: 1, issues: 1, last: null, people: [], tasks: [{ n: 5, title: '<b>Мәзір</b>', who: [{ id: 's1', name: 'x' }] }] };
+    const gh = async (token, org, repos) => { assert.ok(token === 'tok' && org === 'qostbil' && repos.length === 1 && repos[0] === 'Qostbil/live'); return { org: [g], all: { 'qostbil/live': g } }; };
+    const data = { ...rows, pbl_projects: rows.pbl_projects.map((x, i) => (i ? x : { ...x, gh: null, gh_repo: 'Qostbil/live' })) };
+    const pr = await bootDb({ id: 'bagdaulet' }, '#m-projects', data, gh); assert.strictEqual(pr.html.split('<b>qostbil/live</b>').length, 3, 'жобада да, ұйым тізімінде де');
+    const ts = await bootDb({ id: 'bagdaulet' }, '#m-tasks', data, gh); assert.ok(ts.html.includes('&lt;b&gt;Мәзір') && ts.html.includes('issue #5') && !/undefined|NaN/.test(ts.html), 'issue тізімі');
+    const bad = await bootDb({ id: 'bagdaulet' }, '#m-projects', data, async () => { throw new Error('x'); }); assert.ok(bad.html.includes('GitHub жауап бермей тұр'));
+    assert.ok((await bootDb({ id: 'bagdaulet' }, '#m-projects')).html.includes('data-act="ghlink"'), 'байланбаған мұғалімге батырма');
+  }
+  assert.ok(DBM.errorText({ code: 'identity_already_exists' }).includes('басқа JobaLab аккаунтына'));
+  // GitHub-пен алғаш кірген адам тіркелу формасын көреді; командасыз жаңа оқушының беттері құламайды
+  const reg = (await bootDb({ id: 'жаңа' }, '#s', rows, async () => ({ org: [], all: {} }))).html;
+  assert.ok(reg.includes('id="register"') && reg.includes('name="cls"') && reg.includes('data-act="ghrelease"'), 'тіркелу формасы');
+  const solo = { ...empty, pbl_clubs: rows.pbl_clubs, pbl_people: [{ id: 'N', role: 'student', name: 'Жаңа Оқушы', cls: '8A', grade: 8, vc_level: 1, solved_before: 0 }] };
+  for (const h of ['#s', '#s-tasks', '#s-projects', '#s-comps', '#s-team', '#s-profile']) { const r = await bootDb({ id: 'N' }, h, solo); assert.ok(!/undefined|NaN|\[object|Бірдеңе дұрыс болмады/.test(r.html), h + ': командасыз оқушы'); }
   const none = await bootDb({ id: 'бөтен' }, '#s');
   assert.ok(none.html.includes('Аккаунт әлі қосылмаған'));
   // Бос жаңа база: мұғалім беті құламайды
