@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -147,6 +147,45 @@ select pg_temp.as_user(:C);
 do $$ begin assert (select count(*) from pbl_achievements) = 0, 'бөтен оқушы көрмейді'; end $$;
 select pg_temp.as_user(:T2);
 select pg_temp.fails($q$ select pbl_add_achievement('ach4', 'r', 'FLL', '1-орын', 2026, 'аймақ') $q$);  -- мұғалім оқушы атынан қоспайды
+
+-- Деңгей жұмыстары (005_level_work.sql): тек VibeCoders оқушысы, тек ағымдағы деңгей, бір рет
+reset role;
+insert into pbl_teams (id, club_id, name) values ('vc1', 'v', 'VC');
+insert into pbl_team_members values ('vc1', :B);
+set role authenticated;
+select pg_temp.as_user(:B);
+select pg_temp.fails($q$ select pbl_complete_level(2, 'https://b.github.io') $q$);   -- деңгейді аттау
+select pg_temp.fails($q$ select pbl_complete_level(1, 'http://b.github.io') $q$);    -- тек https
+select pbl_complete_level(1, 'https://b.github.io/lyceum');
+select pg_temp.fails($q$ select pbl_complete_level(1, 'https://b.github.io/x') $q$); -- бір рет
+select pg_temp.fails($q$ insert into pbl_vc_work (student_id, level, url) values (auth.uid(), 5, 'https://x.y') $q$);
+do $$ begin
+  assert (select vc_level from pbl_people where id = auth.uid()) = 2, 'келесі деңгей ашылды';
+  assert (select count(*) from pbl_vc_work) = 1;
+end $$;
+select pg_temp.as_user(:A);
+select pg_temp.fails($q$ select pbl_complete_level(1, 'https://a.github.io') $q$);   -- VibeCoders-те жоқ
+do $$ begin assert (select count(*) from pbl_vc_work) = 1, 'командалас жұмысты көреді'; end $$;
+select pg_temp.as_user(:C);
+do $$ begin assert (select count(*) from pbl_vc_work) = 0, 'бөтен оқушы көрмейді'; end $$;
+
+-- Команда құрамы (006_team_members.sql): тек сол үйірменің мұғалімі; жауапты оқушы шықпайды
+reset role;
+insert into pbl_teams (id, club_id, name) values ('t9', 'o', '9');
+set role authenticated;
+select pg_temp.as_user(:T1);
+select pbl_set_member('t9', :A, true);
+select pbl_set_member('t9', :A, true);  -- қайталау қате емес
+do $$ begin assert (select count(*) from pbl_team_members where team_id = 't9') = 1; end $$;
+select pbl_set_member('t9', :A, false);
+do $$ begin assert (select count(*) from pbl_team_members where team_id = 't9') = 0; end $$;
+select pg_temp.fails(format($q$ select pbl_set_member('t8', '%s', false) $q$, :B));   -- жауапты оқушы
+select pg_temp.fails(format($q$ select pbl_set_member('t9', '%s', true) $q$, :C));    -- бөтен үйірменің оқушысы
+select pg_temp.fails(format($q$ select pbl_set_member('t9', '%s', true) $q$, :T2));   -- мұғалім оқушы емес
+select pg_temp.as_user(:T2);
+select pg_temp.fails(format($q$ select pbl_set_member('t8', '%s', false) $q$, :A));   -- бөтен үйірме
+select pg_temp.as_user(:A);
+select pg_temp.fails(format($q$ select pbl_set_member('t8', '%s', false) $q$, :A));   -- оқушы өзгерте алмайды
 
 -- Кірмеген адам ештеңе көрмейді
 reset role; set role anon;

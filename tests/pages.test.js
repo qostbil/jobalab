@@ -29,7 +29,7 @@ assert.ok(prof.includes('qostbil: оқу және жазу · өз репола�
 assert.ok(prof.includes('English · кейін') && prof.includes('Русский · кейін'), 'тілдер');
 assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html.includes('sethome'), 'ашылатын бет баптауы алынды');
 const gal = boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html;
-assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JOBA X ішінде қазақша');
+assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JobaLab ішінде қазақша');
 // Тапсырмалардың үш көрінісі, жоба беті, командалар, мұғалімнің бақылау тақтасы
 const tk = boot({ role: 'student', id: 's1' }, '#s-tasks').html;
 assert.ok(tk.includes('Істеу керек') && tk.includes('Тексеруде') && tk.includes('data-act="tview"') && tk.includes('data-act="tfilter"'), 'Kanban және сүзгі');
@@ -45,3 +45,7 @@ const lv = boot({ role: 'student', id: 's1' }, '#s-tasks-levels').html;
 assert.ok(lv.includes('VibeCoders деңгейлері') && lv.includes('2-деңгей: GitHub') && lv.includes('data-act="lvldone" data-v="2"') && lv.includes('Команда тапсырмалары'), 'деңгейлер және ағымдағы тапсырма');
 assert.ok(lv.includes('Нұсқаулық') && lv.includes('class="dia"') && lv.includes('data-z="0"') && (lv.match(/data-act="gmod"/g) || []).length === 3 && (lv.match(/data-act="gstg"/g) || []).length >= 4, 'нұсқаулық: сызба, 3 модуль, 4 қадам');
 assert.ok(!boot({ role: 'student', id: 's9' }, '#s-tasks-levels').html.includes('VibeCoders деңгейлері'), 'VibeCoders-те жоқ оқушыға деңгейлер жоқ');
+
+// Мұғалімде команда құрамын өзгерту батырмасы
+{ const h = boot({ role: 'teacher', id: 'nurlan' }, '#club-o-students').html;
+  assert.ok(h.includes('Командалар құрамы') && h.includes('data-act="teamedit"'), 'команда құрамы'); }

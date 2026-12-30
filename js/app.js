@@ -25,10 +25,11 @@
   }
   const save = () => { if (!DB) store.set(KEY, JSON.stringify(S)); };
   // Экранда бірден өзгереді, базаға фонда жазылады; база қабылдамаса, деректер қайта жүктеледі.
-  const sync = (fn, args) => DB && DB.call(fn, args).catch((e) => { toast('Сақталмады: ' + (e.message || 'қате')); reload(); });
+  const sync = (fn, args) => DB && DB.call(fn, args).catch((e) => { if (DB.expired(e)) return signedOut(); toast('Сақталмады: ' + (e.message || 'қате')); reload(); });
+  function signedOut() { uid = null; me = null; S = null; location.hash = '#login'; render(); toast('Сессия бітті. Қайта кіріңіз.'); }
   async function reload() {
     try { uid = await DB.userId(); ({ S, me } = uid ? await DB.load(uid) : { S: null, me: null }); }
-    catch (e) { S = null; me = null; toast('Базаға қосылмады: ' + (e.message || 'қате')); }
+    catch (e) { S = null; me = null; toast(DB.errorText(e)); }
     render();
   }
 
@@ -112,7 +113,7 @@
     const home = () => { if (!me) return '#login'; if (me.role !== 'teacher') return me.role === 'student' ? '#s' : '#r'; return '#m'; };
 
   function viewLogin() {
-    if (DB) return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></div>
+    if (DB) return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">Joba<b>Lab</b></span></div>
       <h1>Үйірмелер мен жобалар бір жерде</h1>
       <p>Мұғалім берген логин мен құпиясөзбен кіріңіз. Мұғалімдер email-мен кіреді.</p>
       <form class="c" id="signin" style="max-width:360px;margin:0 auto;display:grid;gap:10px;text-align:left">
@@ -132,7 +133,7 @@
           <label>Құпиясөз<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
           <button class="btn wide">Тіркелу</button><p class="k">Тіркелген соң мұғалім сізді үйірме мен командаға қосады.</p></form>`;
     return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="auth">
-      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></div>
+      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">Joba<b>Lab</b></span></div>
         <h1>Үйірмелер мен жобалар бір жерде</h1>
         <p>Project Based Learning [жобаға негізделген оқыту]. Олимпиада, робототехника және VibeCoders. Бұл демо нұсқа: барлық аттар мен сандар үлгі ғана.</p></div>
       <div class="c auth-card">
@@ -153,7 +154,7 @@
     const mark = (k, col) => (col ? `<span class="dot" style="background:${col}"></span>` : ic(k));
     const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Үйірмелерім</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
     return `<div class="app">
-      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></a><span class="sp"></span>
+      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">Joba<b>Lab</b></span></a><span class="sp"></span>
         <a class="me" href="${me.role === 'teacher' ? '#m-profile' : '#s-profile'}" title="Профиль мен баптаулар">${av(accName(acc), Math.max(0, ACCOUNTS.indexOf(acc)), '', (me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id))?.color)}<div>${esc(accName(acc))}<small>${acc.sub}</small></div></a>
         ${themeBtn()}<button class="out" data-act="logout">Шығу</button></header>
       <nav class="nav" aria-label="Мәзір">${links}${extraNav}</nav>
@@ -191,7 +192,7 @@
   function acctCard(sid) {
     const st = P.student(S, sid), vc = P.clubIdsOf(S, sid).includes('v');
     const gh = st.github ? `<span class="chip ok">GitHub · ${esc(st.github)}</span>` : vc ? '<button class="chip w" data-act="ghlink" style="border:0">GitHub байланыспаған</button>' : '';
-    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · JOBA X аккаунты</small><div class="acct-ch"><span class="chip b">JOBA X ✓</span>${gh}</div></div></div>`;
+    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · JobaLab аккаунты</small><div class="acct-ch"><span class="chip b">JobaLab ✓</span>${gh}</div></div></div>`;
   }
 
   // Барлық оқушыға ортақ мәзір: компьютерде де, телефонда да сол ретпен.
@@ -316,7 +317,7 @@
   // Жобаларым: әр жобаның алғашқы беті шағын терезеде көрінеді.
   // Жобалар: үш қойынды — Менің жобам, Команданың жобасы, Галерея (бәріне ашық)
   const VIS = { team: 'команда көреді', lyceum: 'лицей көреді', public: 'галереяда' };
-  // GitHub деректері JOBA X ішінде, өз стилімізде, қазақша (GitHub-тың өз беті не ендірмесі емес)
+  // GitHub деректері JobaLab ішінде, өз стилімізде, қазақша (GitHub-тың өз беті не ендірмесі емес)
   function ghBlock(g, small) {
     if (!g) return '';
     const ago = (d) => { const n = -P.daysFrom(d); return n <= 0 ? 'бүгін' : n === 1 ? 'кеше' : n + ' күн бұрын'; };
@@ -521,7 +522,8 @@
       body = (DB ? `<div class="c s12"><button class="btn" data-act="addstudent" data-club="${cid}">${ic('plus')}Оқушы қосу</button> <button class="btn g" data-act="resetpw" data-club="${cid}">Жаңа құпиясөз</button> <span class="k">Логин мен құпиясөзді сайт жасайды, оқушыға сіз бересіз.</span></div>` : '') + `<div class="c s12"><div class="tw"><table class="tbl"><thead><tr><th>Оқушы</th><th>Сынып</th><th>Команда</th>${cid === 'o' ? '<th>Деңгей</th><th>Есеп</th>' : ''}<th>Қатысу</th></tr></thead><tbody>${studs.map((s) => {
         const st = P.student(S, s), at = P.attendanceStats(S, s), lv = P.level(S, s);
         return `<tr><td style="display:flex;gap:8px;align-items:center">${avS(s, 's')}${nm(s)}</td><td>${esc(st.cls)}</td><td>${teams.filter((t) => t.memberIds.includes(s)).map((t) => esc(t.name)).join(', ')}</td>${cid === 'o' ? `<td>${lv.name}</td><td>${lv.solved}</td>` : ''}<td>${at.pct ?? '—'}${at.pct != null ? '%' : ''}</td></tr>`;
-      }).join('')}</tbody></table></div></div>`;
+      }).join('')}</tbody></table></div></div>
+        <div class="c s12"><h4>Командалар құрамы</h4>${teams.map((t) => `<div class="li">${ic('users')}<div class="t">${esc(t.name)}<small>${t.memberIds.length} оқушы · жауапты: ${t.responsibleId ? nm(t.responsibleId) : '—'}</small></div><button class="btn g sm" data-act="teamedit" data-t="${t.id}">Құрамын өзгерту</button></div>`).join('') || empty('Команда жоқ')}</div>`;
     } else if (tab === 'tasks') {
       const tasks = S.tasks.filter((t) => t.clubId === cid);
       body = `<div class="c s7"><h4>Берілген тапсырмалар</h4>${tasks.map((t) => { const tm = P.team(S, t.teamId); const sent = tm.memberIds.length - P.missing(S, t).length; return `<div class="li">${clubDot(cid)}<div class="t">${esc(t.title)}<small>${esc(tm.name)} · ${t.kind === 'team' ? 'командалық' : 'жеке'} · ${t.max} ұпай · ${sent}/${tm.memberIds.length} жіберді</small></div><span class="chip ${P.daysFrom(t.due) < 0 ? '' : 'b'}">${dmy(t.due)}</span></div>`; }).join('') || empty('Тапсырма әлі берілмеген')}</div>
@@ -529,6 +531,7 @@
     } else if (tab === 'levels') {
       body = `<div class="c s12"><div class="tw"><table class="tbl"><thead><tr><th>Оқушы</th><th>GitHub</th><th>Деңгей</th><th>1-деңгей жұмысы</th></tr></thead><tbody>${studs.map((s) => { const w = S.levelWork[s], st = P.student(S, s), l = P.levelOf(S, s);
         return `<tr><td>${nm(s)}</td><td>${st.github ? esc(st.github) : '<span class="chip w">байланыспаған</span>'}</td><td>${l}. ${esc(window.PBL_LEVELS[l - 1].title)}</td><td>${w ? `${extLink(w.url, 'сайт ↗')} · ${w.status === 'checked' ? w.score + ' / 20' : w.status === 'redo' ? 'қайта жасау' : 'тексеруде'}` : '—'}</td></tr>`; }).join('')}</tbody></table></div></div>
+        <div class="c s12"><h4>Деңгей жұмыстары</h4>${P.levelWorks(S, studs).map((w) => `<div class="li">${avS(w.sid, 's')}<div class="t">${nm(w.sid)}<small>${w.n}-деңгей: ${esc(window.PBL_LEVELS[w.n - 1].title)} · ${dmy(w.at)}</small></div>${extLink(w.url, 'Ашу ↗')}</div>`).join('') || empty('Әзірге деңгей жұмысы жіберілмеген')}</div>
         <div class="c s12"><h4>Алғашқы жұмыстар</h4>${S.firstWorks.map((f) => `<div class="li">${avS(f.studentId, 's')}<div class="t">${nm(f.studentId)}<small>${esc(f.title)}</small></div>${extLink(f.url, 'Ашу ↗')}</div>`).join('')}</div>`;
     } else if (tab === 'comps') {
       body = `<div class="c s12">${compTable(cid)}</div>`;
@@ -580,7 +583,7 @@
     const link = (kind, label, mark, val) => `<div class="li">${mark}<div class="t">${label}<small>${val ? 'Байланысқан: ' + esc(val) : 'Байланыспаған'}${kind === 'github' && val && p.ghAccess ? '<br>' + ghAccessText(p.ghAccess) : ''}</small></div>${val ? `${kind === 'github' ? `<button class="btn g sm" data-act="ghaccess">${tr('gh.access')}</button>` : ''}<button class="btn g sm" data-act="unlink" data-k="${kind}">Ажырату</button>` : `<button class="btn sm" data-act="link" data-k="${kind}">Байланыстыру</button>`}</div>`;
     const hero = `<div class="hello hero prof-hero">${av(p.name, idx, 'xl', p.color)}<div class="hero-t"><span class="k">${sub}</span><h3>${esc(p.name)}</h3>${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : '<p class="k">Өзіңіз туралы қысқаша жазыңыз.</p>'}${skills ? `<div class="skills">${skills}</div>` : ''}</div><span class="sp"></span><button class="btn" data-act="editprof">${ic('user')}Профильді өңдеу</button></div>`;
     const links = `<div class="c s6"><h4>Байланысқан аккаунттар</h4>
-      <div class="li"><img class="mark sm" src="img/logo.svg" alt=""><div class="t">JOBA X<small>${isT ? 'Мұғалім аккаунты' : 'Логин: ' + esc(P.loginOf(p))}</small></div><span class="chip ok">негізгі</span></div>
+      <div class="li"><img class="mark sm" src="img/logo.svg" alt=""><div class="t">JobaLab<small>${isT ? 'Мұғалім аккаунты' : 'Логин: ' + esc(P.loginOf(p))}</small></div><span class="chip ok">негізгі</span></div>
       ${link('github', 'GitHub', `<span class="lic">${ic('gh')}</span>`, p.github)}${link('classflow', 'ClassFlow', `<span class="lic">${cfMark}</span>`, p.classflow)}
       <p class="k" style="margin:10px 0 0">${isT ? 'GitHub арқылы VibeCoders-тегі PR-ларды көресіз.' : 'GitHub VibeCoders тапсырмалары үшін, ClassFlow сабақ платформасымен бірге кіру үшін керек.'} Демо: нақты нұсқада байланыс GitHub пен ClassFlow-дың өз беті арқылы болады.</p></div>`;
     const seg = (name, val, opts) => `<div class="seg">${opts.map(([v, t]) => `<button type="button" data-act="setting" data-n="${name}" data-v="${v}" aria-pressed="${val === v}">${t}</button>`).join('')}</div>`;
@@ -672,7 +675,7 @@
     const parts = location.hash.replace(/^#/, '').split('-').filter((x) => x && x !== 'login');
     if (DB && S === undefined) { app.innerHTML = `<div class="login">${loader()}</div>`; return; }
     if (DB && uid && !me) { app.innerHTML = `<div class="login"><h1>Аккаунт әлі қосылмаған</h1><p>Мұғаліміңіз сізді үйірмеге қосқаннан кейін кіре аласыз.</p><button class="btn g" data-act="logout">Шығу</button></div>`; return; }
-    if (!me) { app.innerHTML = perch(viewLogin(), 'login'); document.title = 'JOBA X · Кіру'; return; }
+    if (!me) { app.innerHTML = perch(viewLogin(), 'login'); document.title = 'JobaLab · Кіру'; return; }
     if (!parts.length) { location.replace(home()); return; }
     const [a, b, c] = parts;
     let nav, body;
@@ -699,7 +702,7 @@
     const pose = PAGE_POSE[b ? `${a}-${b}` : a] || PAGE_POSE[a];
     if (pose && !body.includes('class="c s12 oops"')) body = perch(body, pose);
     app.innerHTML = shell(nav.items, body, nav.extra);
-    document.title = 'JOBA X';
+    document.title = 'JobaLab';
   }
 
   // ---------- әрекеттер ----------
@@ -711,7 +714,8 @@
 
   const ACTS = {
     signin: async () => { const f = new FormData(document.getElementById('signin'));
-      try { await DB.signIn(f.get('login'), f.get('password')); location.hash = ''; await reload(); } catch (e) { toast('Логин не құпиясөз қате'); } },
+      if (!String(f.get('login') || '').trim() || !f.get('password')) return toast('Логин мен құпиясөзді жазыңыз');
+      try { await DB.signIn(f.get('login'), f.get('password')); location.hash = ''; await reload(); } catch (e) { toast(DB.errorText(e)); } },
     login: (el) => { const acc = ACCOUNTS[el.dataset.i]; me = { role: acc.role, id: acc.id }; store.set(UKEY, JSON.stringify(me)); location.hash = home(); render(); },
     addproj: () => { const teams = P.teamsOf(S, me.id), clubs = P.clubIdsOf(S, me.id);
       const opt = (n, v, t, on) => `<label class="chk"><input type="radio" name="${n}" value="${v}" ${on ? 'checked' : ''}>${t}</label>`;
@@ -741,7 +745,7 @@
       (f) => { const st = P.findByGithub(S, f.get('gh')); if (st) enter(st.id); else toast('Бұл GitHub аккаунты әлі ешбір оқушыға байланбаған. Алдымен логинмен кіріп, GitHub-ты байланыстырыңыз.'); }),
     cfsignin: () => ask('ClassFlow арқылы кіру', '<p class="k" style="margin:0">ClassFlow-дағы логин мен құпиясөз. Демода дайын аккаунттың логині жеткілікті.</p><label>ClassFlow логині<input name="login" required autocapitalize="none" spellcheck="false"></label><label>Құпиясөз<input name="password" type="password" required></label>', 'Кіру',
       (f) => { const st = P.findByLogin(S, f.get('login')); if (st) enter(st.id); else toast('ClassFlow-да мұндай логин табылмады (демо)'); }),
-    logout: async () => { if (DB) { await DB.signOut(); uid = null; } me = null; store.del(UKEY); location.hash = '#login'; render(); },
+    logout: async () => { if (DB) { uid = null; await DB.signOut(); } me = null; store.del(UKEY); location.hash = '#login'; render(); },
     editprof: () => { const isT = me.role === 'teacher', p = isT ? P.teacher(S, me.id) : P.student(S, me.id);
       ask('Профильді өңдеу', `<label>Аты-жөні<input name="name" required maxlength="80" value="${esc(p.name)}"></label><label>Өзім туралы<textarea name="bio" rows="3" maxlength="300">${esc(p.bio || '')}</textarea></label><label>Дағдыларым (үтір арқылы)<input name="skills" maxlength="330" value="${esc((p.skills || []).join(', '))}" placeholder="мысалы, Python, HTML, робототехника"></label><fieldset class="colors"><legend>Аватар түсі</legend>${PCOLORS.map((c) => `<label><input type="radio" name="color" value="${c}" ${p.color === c ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</fieldset>${isT ? '' : '<p class="k" style="margin:0">Сыныбыңызды мұғалім өзгертеді.</p>'}`, 'Сақтау',
         (f) => { const r = P.updateProfile(S, isT ? 'teacher' : 'student', me.id, { name: f.get('name'), bio: f.get('bio'), skills: f.get('skills'), color: f.get('color') });
@@ -762,6 +766,7 @@
     lvldone: (el) => { const n = Number(el.dataset.v), L = P.levelProgress(S, me.id)[n - 1];
       ask(`${n}-деңгейдің тапсырмасы`, `<p style="margin:0"><b>${esc(L.make)}</b></p><label>Жұмыстың сілтемесі<input name="url" type="url" required placeholder="https://..."></label><p class="k" style="margin:0">Тапсырманы жібергенде келесі деңгей ашылады.</p>`, 'Жіберу',
         (f) => { const url = f.get('url').trim(), r = P.completeLevel(S, me.id, n, url); if (r.error) return toast(r.error);
+          sync('complete_level', { p_level: n, p_url: url });
           // 1-деңгей жұмысы бұрынғыдай мұғалімнің тексеруіне де барады
           if (n === 1 && P.submitLevelWork(S, me.id, url, '')) sync('submit_level_work', { p_url: url, p_prompt: '' });
           ui.lvl = 0; ui.gmod = 0; ui.gstg = 0; toast(`${n}-деңгей өтілді! Келесі деңгей ашылды`, true); }); },
@@ -825,6 +830,11 @@
         (f) => DB.resetPassword(f.get('s'))
           .then((x) => ask('Жаңа құпиясөз', `<p>${nm(f.get('s'))}</p><p>Құпиясөз: <b>${esc(x.password)}</b></p><p class="k" style="margin:0">Құпиясөз тек қазір көрінеді, оқушыға беріңіз.</p>`, 'Түсіндім', () => {}))
           .catch((e) => toast(e.message || 'Жасалмады'))); },
+    teamedit: (el) => { const t = P.team(S, el.dataset.t), ids = clubStudents(t.clubId);
+      ask(`${esc(t.name)}: құрамы`, `${ids.map((s) => `<label class="chk"><input type="checkbox" name="s" value="${s}" ${t.memberIds.includes(s) ? 'checked' : ''} ${s === t.responsibleId ? 'disabled' : ''}>${nm(s)} · ${esc(P.student(S, s).cls)}${s === t.responsibleId ? ' <span class="k">(жауапты)</span>' : ''}</label>`).join('')}<p class="k" style="margin:0">Тізімде үйірменің басқа командаларындағы оқушылар да бар. Жаңа оқушыны «Оқушы қосу» арқылы қосасыз.</p>`, 'Сақтау',
+        (f) => { const want = new Set([...f.getAll('s'), t.responsibleId].filter(Boolean));
+          for (const s of ids) { const add = want.has(s), r = P.setMember(S, t.id, s, add); if (r.error) return toast(r.error); if (r.changed) sync('set_member', { p_team: t.id, p_student: s, p_add: add }); }
+          toast('Команда құрамы сақталды'); }); },
     regmany: (el) => { const c = S.competitions.find((x) => x.id === el.dataset.c);
       const elig = clubStudents(c.clubId).filter((s) => c.grades.includes(P.student(S, s).grade));
       ask(`${esc(c.title)}: тіркеу`, elig.map((s) => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" name="s" value="${s}" ${c.registered.includes(s) ? 'checked' : ''} style="min-height:auto">${nm(s)} · ${esc(P.student(S, s).cls)}</label>`).join('') || empty('Бұл сыныптарда үйірме оқушысы жоқ'), 'Сақтау',
@@ -850,5 +860,5 @@
     if (id === 'demo-in' || id === 'demo-up') { e.preventDefault(); ACTS[id === 'demo-in' ? 'demoin' : 'demoup'](new FormData(e.target)); }
   });
   window.addEventListener('hashchange', render);
-  if (DB) { DB.connect(cfg); S = undefined; render(); reload(); } else render();
+  if (DB) { DB.connect(cfg); DB.onSignedOut(() => { if (uid) signedOut(); }); S = undefined; render(); reload(); } else render();
 })();

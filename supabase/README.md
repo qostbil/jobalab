@@ -2,6 +2,8 @@
 
 ## Не бар
 
+- `migrations/006_team_members.sql` — `pbl_set_member`: мұғалім өз үйірмесінің командасына оқушы қосады не шығарады. Әлі қолданылған жоқ.
+- `migrations/005_level_work.sql` — VibeCoders деңгей жұмыстары (`pbl_vc_work`) және `pbl_complete_level`: ағымдағы деңгейдің сілтемесін жібергенде келесі деңгей ашылады. Әлі қолданылған жоқ.
 - `migrations/004_profile.sql` — профиль бағандары (өзі туралы, дағдылар, түс, ClassFlow, баптаулар, GitHub рұқсаттары), `pbl_achievements` және 5 өзгерту функциясы. Әлі қолданылған жоқ.
 - `migrations/003_projects.sql` — жобалар кестесі (`pbl_projects`), оның оқу рұқсаттары және `pbl_add_project`; алғашқы жұмыстарға GitHub деректері бағаны. Әлі қолданылған жоқ.
 - `migrations/001_pbl.sql` — 17 кесте (бәрі `pbl_` деп басталады, сондықтан бар жобадағы кестелерге тимейді), RLS және 18 өзгерту функциясы.
@@ -28,7 +30,7 @@
 
 ## Іске қосу (рұқсаттан кейін)
 
-1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, сосын `seed_clubs.sql`.
+1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, `005_level_work.sql`, `006_team_members.sql`, сосын `seed_clubs.sql`.
 2. Сервер функциялары: `functions/pbl-create-student` және `functions/pbl-reset-password` (екеуінде де JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
 3. Алғашқы мұғалім: `bootstrap_teacher.sql`.
 4. `js/config.js` ішіне жобаның URL-і мен publishable кілтін жазу. Service role кілті сайтқа ешқашан жазылмайды.
@@ -37,5 +39,5 @@
 
 ```
 createdb pbltest
-psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f migrations/004_profile.sql -f tests/rls_test.sql
+psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f migrations/004_profile.sql -f migrations/005_level_work.sql -f migrations/006_team_members.sql -f tests/rls_test.sql
 ```

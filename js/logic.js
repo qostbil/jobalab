@@ -155,6 +155,19 @@
   const levelProgress = (S, sid) => LV().map((l) => ({ n: l.n, title: l.title, know: l.know, make: l.make, steps: l.steps || [], work: workOf(S, sid)[l.n],
     state: passed(S, sid, l.n) ? 'done' : l.n === levelOf(S, sid) ? 'current' : 'locked' }));
   const allLevelsDone = (S, sid) => LV().every((l) => passed(S, sid, l.n));
+  // Мұғалім команда құрамын өзгертеді: оқушыны қосады не шығарады. Жауапты оқушыны алдымен ауыстыру керек.
+  function setMember(S, teamId, sid, add) {
+    const t = S.teams.find((x) => x.id === teamId);
+    if (!t || !S.students.some((x) => x.id === sid)) return { error: 'Команда не оқушы табылмады' };
+    const has = t.memberIds.includes(sid);
+    if (add) { if (!has) t.memberIds.push(sid); return { ok: true, changed: !has }; }
+    if (t.responsibleId === sid) return { error: 'Алдымен командаға басқа жауапты оқушы тағайындаңыз' };
+    t.memberIds = t.memberIds.filter((x) => x !== sid);
+    return { ok: true, changed: has };
+  }
+  // Мұғалімге: үйірме оқушыларының жіберген деңгей жұмыстары, ең жаңасы жоғарыда
+  const levelWorks = (S, sids) => sids.flatMap((sid) => Object.entries(workOf(S, sid)).map(([n, w]) => ({ sid, n: Number(n), url: w.url, at: w.at })))
+    .sort((a, b) => (b.at || '').localeCompare(a.at || '') || b.n - a.n);
   function completeLevel(S, sid, n, url) {
     if (n !== levelOf(S, sid) || passed(S, sid, n)) return { error: 'Алдымен алдыңғы деңгейдің тапсырмасын орындаңыз' };
     url = String(url || '').trim();
@@ -311,7 +324,6 @@
   const KANBAN = { todo: 'todo', late: 'todo', redo: 'todo', submitted: 'review', checked: 'done' };
   function taskBoard(S, sid, filter = 'all') {
     // VibeCoders-те команда тапсырмалары 9 деңгей біткенде ашылады (бұрын жіберілгендері көріне береді)
-    // shortcut: деңгей жұмыстары (vcWork) әзірге тек демода; базада кесте пайда болғанда бұл шарт барлық VibeCoders оқушысына қолданылады.
     const open = S.vcWork ? allLevelsDone(S, sid) : true;
     const isLocked = (t) => t.clubId === 'v' && t.kind === 'team' && !open && ['todo', 'late'].includes(taskState(S, t, sid));
     const all = tasksFor(S, sid).filter((t) => filter === 'all' || (filter === 'team' ? t.kind === 'team' : t.kind !== 'team'));
@@ -456,7 +468,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone,
+    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks, setMember,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;

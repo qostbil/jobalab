@@ -2,7 +2,7 @@
 (function (root) {
   const TABLES = ['pbl_people', 'pbl_clubs', 'pbl_club_teachers', 'pbl_teams', 'pbl_team_members', 'pbl_sessions', 'pbl_competitions',
     'pbl_registrations', 'pbl_tasks', 'pbl_submissions', 'pbl_level_work', 'pbl_ai_checks', 'pbl_attendance', 'pbl_solves',
-    'pbl_progress', 'pbl_reminders', 'pbl_first_works', 'pbl_projects', 'pbl_achievements']; // 003_projects.sql, 004_profile.sql
+    'pbl_progress', 'pbl_reminders', 'pbl_first_works', 'pbl_projects', 'pbl_achievements', 'pbl_vc_work']; // 003_projects.sql, 004_profile.sql, 005_level_work.sql
   // null мәндерді алып тастайды: экран «жоқ» дегенді undefined деп күтеді.
   const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
   const by = (rows, key) => rows.reduce((m, x) => ((m[x[key]] ||= []).push(x), m), {});
@@ -32,6 +32,7 @@
       tasks: r.pbl_tasks.map((t) => clean({ id: t.id, clubId: t.club_id, teamId: t.team_id, title: t.title, due: t.due, kind: t.kind, max: t.max,
         source: t.source, repo: t.repo, issue: t.issue, assignees: t.assignees || [],
         subs: Object.fromEntries((subs[t.id] || []).map((s) => [s.student_id, sub(s)])) })),
+      vcWork: (r.pbl_vc_work || []).reduce((m, w) => (((m[w.student_id] ||= {})[w.level] = { url: w.url, at: w.at }), m), {}),
       vcLevel: Object.fromEntries(r.pbl_people.filter((p) => p.role === 'student').map((p) => [p.id, p.vc_level])),
       levelWork: Object.fromEntries(r.pbl_level_work.map((w) => [w.student_id, clean({ url: w.url, prompt: w.prompt, status: w.status, at: w.at, ai: w.ai,
         score: w.score, comment: w.comment, respScore: w.resp_score, respComment: w.resp_comment })])),
@@ -53,20 +54,47 @@
     return { id: uid, role: p.role === 'teacher' ? 'teacher' : r.pbl_teams.some((t) => t.responsible_id === uid) ? 'resp' : 'student' };
   }
 
+  // Кірген күй (сессия) біткен: токен ескірген не жарамсыз
+  const expired = (e) => Number(e?.status) === 401 || /jwt expired|invalid jwt|refresh token|session (not found|missing)/i.test(String(e?.message || ''));
+  // Supabase қатесін оқушыға түсінікті мәтінге айналдырады: қате логин, желі жоқ, база жауап бермейді.
+  function errorText(e) {
+    const msg = String(e?.message || ''), st = Number(e?.status) || 0;
+    if (/invalid login credentials|invalid_credentials/i.test(msg) || e?.code === 'invalid_credentials') return 'Логин не құпиясөз қате';
+    if (expired(e)) return 'Сессия бітті. Қайта кіріңіз.';
+    if (/email not confirmed/i.test(msg)) return 'Аккаунт әлі расталмаған. Мұғаліміңізге хабарласыңыз.';
+    if (st === 429 || /rate limit|too many/i.test(msg)) return 'Тым көп талпыныс. Бірнеше минуттан кейін қайта көріңіз.';
+    if (e?.name === 'TypeError' || /failed to fetch|networkerror|network request failed|load failed/i.test(msg)) return 'Интернет жоқ сияқты. Байланысты тексеріп, қайта көріңіз.';
+    if (st >= 500 || st === 0) return 'База жауап бермей тұр. Сәлден соң қайта көріңіз.';
+    return 'Кіру сәтсіз болды. Қайта көріңіз.';
+  }
+
+  // Supabase бір сұраныста ең көбі 1000 жол береді, сондықтан кестені бөліп (беттеп) оқимыз.
+  // shortcut: беттер ORDER BY-сыз оқылады; оқу кезінде кесте өзгерсе жол қайталануы мүмкін, қатысу 1000-нан асқанда әр кестеге реттейтін баған қосу керек.
+  const PAGE = 1000;
+  async function readAll(page) {
+    const all = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await page(from, from + PAGE - 1);
+      if (error) throw error;
+      all.push(...(data || []));
+      if (!data || data.length < PAGE) return all;
+    }
+  }
+
   let sb = null, cfg = null;
   const fail = (error) => { if (error) throw error; };
   const API = {
-    toState, roleOf,
+    toState, roleOf, errorText, expired, readAll,
     connect(c) { cfg = c; sb = root.supabase.createClient(c.supabaseUrl, c.supabaseKey); },
     email: (login) => (login.includes('@') ? login.trim() : `${login.trim().toLowerCase()}@${cfg.loginDomain}`),
     async signIn(login, password) { fail((await sb.auth.signInWithPassword({ email: API.email(login), password })).error); },
     async signOut() { await sb.auth.signOut(); },
+    // Сессия біткенде не басқа қойындыда шыққанда сайт кіру бетіне қайтады
+    onSignedOut(cb) { sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') cb(); }); },
     async userId() { const { data } = await sb.auth.getSession(); return data.session?.user?.id || null; },
-    // shortcut: әр кесте бір сұраныспен, Supabase әдепкі шегі 1000 жол; қатысу мен есептер көбейгенде күн бойынша сүзу керек.
     async load(uid) {
-      const res = await Promise.all(TABLES.map((t) => sb.from(t).select('*')));
-      res.forEach((x) => fail(x.error));
-      const rows = Object.fromEntries(TABLES.map((t, i) => [t, res[i].data]));
+      const res = await Promise.all(TABLES.map((t) => readAll((a, b) => sb.from(t).select('*').range(a, b))));
+      const rows = Object.fromEntries(TABLES.map((t, i) => [t, res[i]]));
       return { S: toState(rows), me: roleOf(rows, uid) };
     },
     async call(fn, args) { fail((await sb.rpc('pbl_' + fn, args)).error); },

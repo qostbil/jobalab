@@ -13,7 +13,28 @@ assert.strictEqual(DBM.roleOf(rows, 'жоқ'), null);
   assert.deepStrictEqual(S2.settings['s:s1'], { privacy: 'teacher' });
   assert.ok(s1.classflow === 'aruzhan.t' && s1.ghAccess.org === 'write' && s1.ghRepos.length === 4, 'профиль мен GitHub рұқсаттары базадан келеді');
   assert.ok(S2.achievements.some((a) => a.studentId === 's1' && a.level === 'облыс'));
+  assert.ok(S2.vcWork.s12[2].url.startsWith('https://') && S2.vcWork.s1[1], 'деңгей жұмыстары базадан келеді');
 }
+// Кіру қателері түсінікті мәтінмен
+{
+  const t = DBM.errorText;
+  assert.strictEqual(t({ message: 'Invalid login credentials', status: 400 }), 'Логин не құпиясөз қате');
+  assert.ok(t(Object.assign(new TypeError('Failed to fetch'))).startsWith('Интернет жоқ'));
+  assert.ok(t({ message: 'Request rate limit reached', status: 429 }).startsWith('Тым көп'));
+  assert.ok(t({ message: 'upstream error', status: 503 }).startsWith('База жауап бермей'));
+  assert.ok(t({ message: 'Email not confirmed', status: 400 }).startsWith('Аккаунт әлі расталмаған'));
+  assert.ok(t(null).startsWith('База жауап бермей'), 'бос қате құламайды');
+  assert.ok(t({ message: 'JWT expired', status: 401 }).startsWith('Сессия бітті') && DBM.expired({ status: 401 }) && !DBM.expired({ status: 400 }));
+}
+// Кестені 1000 жолдан бөліп оқу
+(async () => {
+  const big = Array.from({ length: 2345 }, (_, i) => i), asked = [];
+  const got = await DBM.readAll(async (a, b) => (asked.push([a, b]), { data: big.slice(a, b + 1) }));
+  assert.strictEqual(got.length, 2345); assert.deepStrictEqual(asked, [[0, 999], [1000, 1999], [2000, 2999]], 'үш бет');
+  const exact = await DBM.readAll(async (a, b) => ({ data: big.slice(0, 1000).slice(a, b + 1) }));
+  assert.strictEqual(exact.length, 1000, 'дәл 1000 жол: екінші бет бос');
+  await assert.rejects(DBM.readAll(async () => ({ error: { message: 'x' } })), 'қате жоғалмайды');
+})();
 const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
 
 (async () => {
@@ -22,6 +43,10 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
     const demo = boot(u && DBM.roleOf(rows, u.id), h).html, db = await bootDb(u, h);
     // «Оқушы қосу» тек базада болады, қалғаны бірдей болуы керек.
     assert.strictEqual(db.html.replace(/<div class="c s12"><button class="btn" data-act="addstudent"[\s\S]*?<\/div>/, '').replace(/\s+/g, ' '), u ? demo.replace(/\s+/g, ' ') : db.html.replace(/\s+/g, ' '), `${h} (${u?.id}): база режимінде бет өзгеше`);
+  }
+  // Сессия біткенде кіру бетіне қайтады: басқа қойындыда шыққанда да, сақтау кезінде токен ескіргенде де
+  { const b = await bootDb({ id: 's1' }, '#s'); assert.ok(!b.app.innerHTML.includes('name="password"'));
+    b.ctx.signedOut(); assert.ok(b.app.innerHTML.includes('name="password"') && b.ctx.location.hash === '#login' && b.ctx.toasts.some((x) => x.includes('Сессия бітті')), 'шыққанда кіру беті');
   }
   const first = await bootDb(null, '');
   assert.ok(first.loading.includes('Жүктелуде') && first.html.includes('name="password"') && !first.html.includes('data-act="reset"'), 'базада логин мен құпиясөз формасы');

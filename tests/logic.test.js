@@ -174,6 +174,13 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
     const m = P.monitor(S2, ['o']); assert.ok(m.some((r) => r.sid === 's5' && r.behind), 's5 артта қалып жатыр (қатысу 0%)');
     assert.ok(m.every((r, i) => i === 0 || m[i - 1].behind >= r.behind), 'артта қалғандар жоғарыда');
     assert.ok(P.monitor(S2, ['o'], 't7').every((r) => ['s7', 's8'].includes(r.sid)), 'команда сүзгісі'); }
+  // Команда құрамы: қосу, шығару, жауаптыны шығаруға болмайды
+  { const S4 = seed(), t = S4.teams[0], other = S4.students.find((x) => !t.memberIds.includes(x.id)).id;
+    assert.ok(P.setMember(S4, t.id, other, true).changed && t.memberIds.includes(other));
+    assert.ok(!P.setMember(S4, t.id, other, true).changed, 'қайталап қосу өзгертпейді');
+    assert.ok(P.setMember(S4, t.id, other, false).changed && !t.memberIds.includes(other));
+    assert.ok(P.setMember(S4, t.id, t.responsibleId, false).error && t.memberIds.includes(t.responsibleId), 'жауапты оқушы қалады');
+    assert.ok(P.setMember(S4, 'жоқ', other, true).error); }
   // Деңгейден өту үшін сол деңгейдің практикалық тапсырмасы жеткілікті, ретімен
   { const S3 = seed();
     assert.strictEqual(P.levelProgress(S3, 's1')[0].state, 'done'); assert.strictEqual(P.levelProgress(S3, 's1')[1].state, 'current');
@@ -188,5 +195,7 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
     for (let n = 3; n <= 9; n++) assert.ok(P.completeLevel(S3, 's1', n, 'https://x.y/' + n).ok);
     assert.strictEqual(S3.vcLevel.s1, 9, 'деңгей 9-дан аспайды');
     assert.ok(P.allLevelsDone(S3, 's1') && !P.taskBoard(S3, 's1').locked.length, 'барлық деңгей бітті, команда тапсырмалары ашылды');
-    assert.ok(P.levelProgress(S3, 's12').slice(0, 2).every((l) => l.state === 'done' && l.work), 'өткен деңгейлердің жұмысы сақталған'); }
+    assert.ok(P.levelProgress(S3, 's12').slice(0, 2).every((l) => l.state === 'done' && l.work), 'өткен деңгейлердің жұмысы сақталған');
+    const lw = P.levelWorks(S3, ['s1', 's12']);
+    assert.strictEqual(lw.length, 9 + 2, 'барлық жіберілген жұмыс'); assert.ok(lw.every((w, i) => i === 0 || lw[i - 1].at >= w.at), 'жаңасы жоғарыда'); }
 }
