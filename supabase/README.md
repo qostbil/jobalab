@@ -2,6 +2,7 @@
 
 ## Не бар
 
+- `migrations/010_teacher_projects.sql` — мұғалім де жоба қосады (`pbl_add_project`), оны сайтқа кірген әр адам көреді. Lyceum Life базасына әлі қолданылған жоқ, Бағдаулеттің рұқсатын күтіп тұр.
 - `migrations/009_club_github_org.sql` — үйірмеге GitHub ұйымын байлау (`pbl_clubs.github_org`, `pbl_set_club_org`); VibeCoders qostbil-ға байланады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/008_team_manage.sql` — «Командалар» бөлімі: ұйым қосу мен баптау, команда құру, атауын өзгерту, өшіру, мүшелердің рөлі (`pbl_team_members.role`), жауапты оқушыны алып тастау. 007-ден кейін қолданылады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/007_github_auth.sql` — GitHub-пен кіру, оқушының өзі тіркелуі (`pbl_register`), жобаға репо байланыстыру (`pbl_set_project_repo`). GitHub логині қолмен жазылмайды, Supabase Auth жазбасынан алынады. Lyceum Life базасына 2026-12-30 қолданылды.
@@ -53,7 +54,7 @@
 
 ## Іске қосу (рұқсаттан кейін)
 
-1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, `005_level_work.sql`, `006_team_members.sql`, `007_github_auth.sql`, `008_team_manage.sql`, `009_club_github_org.sql`, сосын `seed_clubs.sql`.
+1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, `005_level_work.sql`, `006_team_members.sql`, `007_github_auth.sql`, `008_team_manage.sql`, `009_club_github_org.sql`, `010_teacher_projects.sql`, сосын `seed_clubs.sql`.
 2. Сервер функциялары: `functions/pbl-create-student` және `functions/pbl-reset-password` (екеуінде де JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
 3. Алғашқы мұғалім: `bootstrap_teacher.sql`.
 4. `js/config.js` ішіне жобаның URL-і мен publishable кілтін жазу. Service role кілті сайтқа ешқашан жазылмайды.
@@ -62,5 +63,5 @@
 
 ```
 createdb pbltest
-psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f migrations/004_profile.sql -f migrations/005_level_work.sql -f migrations/006_team_members.sql -f migrations/007_github_auth.sql -f migrations/008_team_manage.sql -f migrations/009_club_github_org.sql -f tests/rls_test.sql
+psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f migrations/004_profile.sql -f migrations/005_level_work.sql -f migrations/006_team_members.sql -f migrations/007_github_auth.sql -f migrations/008_team_manage.sql -f migrations/009_club_github_org.sql -f migrations/010_teacher_projects.sql -f tests/rls_test.sql
 ```

@@ -342,6 +342,7 @@
   }
   // Жоба жасау баптаулары (ұсыныс): атауы мен сипаттамасы, үйірме, кімге көрінеді, команда мүшелері, репо қайда ашылады
   const VISIBILITY = ['team', 'lyceum', 'public'];
+  // Мұғалім де жоба қосады: командасыз, әрқашан бәріне ашық.
   function addProject(S, sid, { title, desc, url, teamId, clubId, visibility, memberIds, repo }) {
     title = String(title || '').trim(); url = String(url || '').trim(); desc = String(desc || '').trim();
     if (!title) return { error: 'Жобаның атауын жазыңыз' };
@@ -350,10 +351,10 @@
     if (url && !/^https:\/\/[^\s/]+\.[^\s]+$/.test(url)) return { error: 'Сілтеме https:// деп басталсын' };
     const tm = teamId ? teamsOf(S, sid).find((t) => t.id === teamId) : null;
     if (teamId && !tm) return { error: 'Сіз бұл командада жоқсыз' };
-    const clubs = clubIdsOf(S, sid);
+    const t = teacher(S, sid), clubs = t ? t.clubIds : clubIdsOf(S, sid);
     clubId = clubId || tm?.clubId || clubs[0] || null;
     if (clubId && !clubs.includes(clubId)) return { error: 'Бұл үйірмеде жоқсыз' };
-    visibility = visibility || (tm ? 'team' : 'lyceum');
+    visibility = t ? 'public' : visibility || (tm ? 'team' : 'lyceum');
     if (!VISIBILITY.includes(visibility)) return { error: 'Көріну түрі белгісіз' };
     if (visibility === 'team' && !tm) return { error: '«Команда» түрі тек командалық жобаға' };
     let members = [sid];
@@ -400,6 +401,7 @@
   const projectsMine = (S, sid) => projectsFor(S, sid).filter((x) => !x.teamId && x.ownerId === sid);
   const projectsTeam = (S, sid) => projectsFor(S, sid).filter((x) => x.teamId);
   const gallery = (S) => (S.projects || []).filter((x) => x.visibility === 'public');
+  const teacherProjects = (S) => (S.projects || []).filter((x) => teacher(S, x.ownerId));
 
   // --- кіру мен тіркелу (демо) ---
   // Демо оқушының логині: өз логині, болмаса GitHub логині, болмаса id.
@@ -516,7 +518,7 @@
     levelOf, linkGithub, submitLevelWork, aiLeft, aiCheck, gradeLevelWork, LEVEL_TASK, pendingAttendance, absentStreaks, alerts,
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
-    projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks, setMember,
+    projectsMine, projectsTeam, gallery, teacherProjects, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks, setMember,
     ROLES, teamless, setRole, saveClub, recruits, createTeam, renameTeam, deleteTeam,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };

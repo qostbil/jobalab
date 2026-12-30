@@ -119,6 +119,11 @@ assert.strictEqual(P.levelOf(S, 's3'), 2);
   assert.deepStrictEqual([ptp.clubId, ptp.visibility, ptp.memberIds], ['v', 'team', ['s1', 's12']], 'команданың үйірмесі, бөтен мүше алынбайды');
   assert.ok(P.projectsTeam(T, 's1').some((x) => x.title === 'Ойын') && !P.projectsMine(T, 's1').some((x) => x.title === 'Ойын'));
   assert.ok(!P.gallery(T).some((x) => x.title === 'Ойын'), 'команда жобасы галереяда жоқ');
+  // Мұғалім жобасы: өз үйірмесінде, командасыз, әрқашан бәріне ашық
+  assert.ok(P.addProject(T, 'nurlan', { title: 'Сабақ', clubId: 'r' }).error, 'мұғалім бөтен үйірмеге қоспайды');
+  assert.ok(P.addProject(T, 'nurlan', { title: 'Сабақ', teamId: 't8' }).error, 'мұғалім командада мүше емес');
+  assert.ok(P.addProject(T, 'nurlan', { title: 'Сабақ', visibility: 'lyceum' }).id);
+  assert.ok(P.gallery(T).some((x) => x.title === 'Сабақ' && x.ownerId === 'nurlan') && P.teacherProjects(T).length === 1);
 }
 
 // Профиль, байланыстар, баптаулар, портфолио

@@ -60,8 +60,9 @@
   const rel = (iso) => { const n = P.daysFrom(iso); return n === 0 ? 'бүгін' : n === 1 ? 'ертең' : n === -1 ? 'кеше' : dmy(iso); };
   const AV = ['#2f5bff', '#ff7a1a', '#0fb5a6', '#e5484d', '#7a5af8', '#12a150', '#3b4456'];
   const av = (name, i = 0, cls = '', col) => `<span class="av ${cls}" style="background:${col || AV[Math.max(0, i) % AV.length]}" aria-hidden="true">${esc(name.split(' ').map((w) => w[0]).join('').slice(0, 2))}</span>`;
-  const avS = (sid, cls = '') => av(P.student(S, sid)?.name ?? '?', S.students.findIndex((s) => s.id === sid), cls, P.student(S, sid)?.color);
-  const nm = (sid) => esc(P.student(S, sid)?.name ?? '—');
+  const person = (id) => P.student(S, id) || P.teacher(S, id);
+  const avS = (sid, cls = '') => av(person(sid)?.name ?? '?', S.students.findIndex((s) => s.id === sid), cls, person(sid)?.color);
+  const nm = (sid) => esc(person(sid)?.name ?? '—');
   const I = {
     home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     task: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -392,11 +393,12 @@
     return x.url ? `<a class="shot" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="${esc(x.title)}: сайтты ашу"><iframe src="${esc(x.url)}" loading="lazy" sandbox="allow-scripts" tabindex="-1" title="${esc(x.title)}"></iframe></a>`
       : `<div class="shot none" style="--cc:${cl ? cl.color : 'var(--li)'}"><span>${esc(x.title.slice(0, 1))}</span><small>Сайты әлі жоқ</small></div>`;
   }
+  const projChip = (x) => { const tm = x.teamId && P.team(S, x.teamId); return `<span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : P.teacher(S, x.ownerId) ? 'Мұғалім жобасы' : 'жеке'}</span>`; };
   function projCard(x, sid) {
-    const tm = x.teamId && P.team(S, x.teamId), cl = x.clubId && P.club(S, x.clubId);
+    const cl = x.clubId && P.club(S, x.clubId);
     const who = x.ownerId === sid ? 'Мен қостым' : nm(x.ownerId) + ' қосты';
     return `<article class="c s4 proj">${shotOf(x)}
-      <h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4>${x.desc ? `<p class="k" style="margin:0 0 4px">${esc(x.desc)}</p>` : ''}${ghBlock(x.gh)}
+      <h4>${esc(x.title)} ${projChip(x)}</h4>${x.desc ? `<p class="k" style="margin:0 0 4px">${esc(x.desc)}</p>` : ''}${ghBlock(x.gh)}
       <div class="k">${who}${cl ? ' · ' + esc(cl.short) : ''}${x.visibility ? ' · ' + VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div><a class="more" href="#s-project-${x.id}">Жобаны ашу →</a></article>`;
   }
   // Жоба беті: Шолу және Команда қойындылары
@@ -408,7 +410,7 @@
     const role = (m) => (m === x.ownerId ? 'жобаны ашқан' : tm && m === tm.responsibleId ? 'жауапты оқушы' : 'мүше');
     const tab = ui.ptab === 'team' ? 'team' : 'over';
     const body = tab === 'team'
-      ? `<div class="c s12"><h4>Команда ${tm ? `<span class="chip b">${esc(tm.name)}</span>` : '<span class="chip">жеке жоба</span>'}</h4>${members.map((m) => `<div class="li">${avS(m, 's')}<div class="t">${nm(m)}<small>${esc(P.student(S, m)?.cls || '')} · ${role(m)}</small></div>${x.gh?.people.includes(m) ? '<span class="chip ok">GitHub-та өзгеріс жасаған</span>' : ''}</div>`).join('')}</div>`
+      ? `<div class="c s12"><h4>Команда ${tm ? `<span class="chip b">${esc(tm.name)}</span>` : projChip(x)}</h4>${members.map((m) => `<div class="li">${avS(m, 's')}<div class="t">${nm(m)}<small>${esc(P.student(S, m)?.cls || '')} · ${role(m)}</small></div>${x.gh?.people.includes(m) ? '<span class="chip ok">GitHub-та өзгеріс жасаған</span>' : ''}</div>`).join('')}</div>`
       : `<div class="c s7">${x.desc ? `<p style="margin:0 0 8px">${esc(x.desc)}</p>` : ''}<div class="k">${cl ? esc(cl.short) + ' · ' : ''}${x.visibility ? VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}</div>${x.url ? `<p>${extLink(x.url, 'Сайтты ашу ↗')}</p>` : ''}</div><div class="c s5"><h4>${tr('gh.data')}</h4>${ghBlock(x.gh) || empty(x.ghRepo ? esc(x.ghRepo) + ' байланған. Деректерін көру үшін GitHub-пен кіріңіз; репо жабық болса, сізге рұқсат керек.' : 'Репо әлі байланбаған')}${x.gh?.tasks?.length ? `<h4>Тапсырмалар (issue)</h4>${ghIssues([x.gh])}` : ''}${DB && x.ownerId === sid && !x.id.startsWith('fw') ? `<div class="row-c" style="gap:8px;margin-top:8px"><button class="btn g sm" data-act="projrepo" data-p="${esc(x.id)}">${x.ghRepo ? 'Репоны өзгерту' : 'Репо байланыстыру'}</button>${DB.ghToken(uid) ? '' : `<button class="btn g sm" data-act="ghlink">GitHub-пен байланысу</button>`}</div>` : ''}</div>`;
     return `<div class="hello"><h3>${esc(x.title)}</h3><span class="sp"></span><a class="btn g" href="#s-projects">Барлық жобалар</a></div>
       <div class="s12">${segBtns('ptab', tab, [['over', 'Шолу'], ['team', `Команда · ${members.length}`]])}</div>${body}`;
@@ -421,7 +423,7 @@
     const none = { mine: 'Әзірге жеке жобаңыз жоқ. «Жоба қосу» батырмасын басыңыз.', team: 'Командаңыздың әзірге жобасы жоқ.', gallery: 'Галереяда әзірге жоба жоқ.' }[tab];
     return `<div class="hello"><h3>Жобаларым</h3><span class="sp"></span><button class="btn" data-act="addproj">${ic('plus')}Жоба қосу</button></div>
     <div class="s12 ptabs" role="tablist">${tabs}</div>
-    ${tab === 'gallery' ? '<p class="k s12" style="margin:0">Галереяда авторлары «бәріне ашық» деп белгілеген жобалар тұр.</p>' : ''}
+    ${tab === 'gallery' ? '<p class="k s12" style="margin:0">Галереяда авторлары «бәріне ашық» деп белгілеген жобалар мен мұғалімдердің жобалары тұр.</p>' : ''}
     ${list.map((x) => projCard(x, sid)).join('') || `<div class="c s12">${empty(none)}</div>`}`;
   }
 
@@ -698,10 +700,10 @@
   function viewTeacherProjects() {
     const cids = myClubs(), studs = [...new Set(cids.flatMap(clubStudents))];
     const seen = new Set(), list = studs.flatMap((sid) => P.projectsFor(S, sid)).filter((x) => { const k = x.url + '|' + x.title; if (seen.has(k)) return false; seen.add(k); return true; });
-    const card = (x) => { const tm = x.teamId && P.team(S, x.teamId);
-      return `<article class="c s4 proj">${shotOf(x)}
-        <h4>${esc(x.title)} <span class="chip ${tm ? 'b' : ''}">${tm ? esc(tm.name) : 'жеке'}</span></h4>${ghBlock(x.gh)}<div class="k">${nm(x.ownerId)}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div></article>`; };
-    return `<div class="hello"><h3>Оқушылардың жобалары</h3><span class="chip">${list.length} жоба</span></div>${list.map(card).join('') || `<div class="c s12">${empty('Оқушылар әлі жоба қоспады')}</div>`}${orgBlock('repos', cids)}`;
+    list.unshift(...P.teacherProjects(S));
+    const card = (x) => `<article class="c s4 proj">${shotOf(x)}
+        <h4>${esc(x.title)} ${projChip(x)}</h4>${ghBlock(x.gh)}<div class="k">${nm(x.ownerId)}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div></article>`;
+    return `<div class="hello"><h3>Жобалар</h3><span class="chip">${list.length} жоба</span><span class="sp"></span><button class="btn" data-act="addproj">${ic('plus')}Жоба қосу</button></div>${list.map(card).join('') || `<div class="c s12">${empty('Әзірге жоба жоқ')}</div>`}${orgBlock('repos', cids)}`;
   }
   function viewTeacherComps() {
     return `<div class="hello"><h3>Жарыстар</h3></div>` + myClubs().map((cid) => `${clubHead(cid)}<div class="c s12">${compTable(cid)}<div style="margin-top:10px"><button class="btn g sm" data-act="addcomp" data-club="${cid}">${ic('plus')}Жарыс қосу</button></div></div>`).join('');
@@ -805,14 +807,14 @@
       if (!String(f.get('login') || '').trim() || !f.get('password')) return toast('Логин мен құпиясөзді жазыңыз');
       try { await DB.signIn(f.get('login'), f.get('password')); location.hash = ''; await reload(); } catch (e) { toast(DB.errorText(e)); } },
     login: (el) => { const acc = ACCOUNTS[el.dataset.i]; me = { role: acc.role, id: acc.id }; store.set(UKEY, JSON.stringify(me)); location.hash = home(); render(); },
-    addproj: () => { const teams = P.teamsOf(S, me.id), clubs = P.clubIdsOf(S, me.id);
+    addproj: () => { const isT = me.role === 'teacher', teams = P.teamsOf(S, me.id), clubs = isT ? myClubs() : P.clubIdsOf(S, me.id);
       const opt = (n, v, t, on) => `<label class="chk"><input type="radio" name="${n}" value="${v}" ${on ? 'checked' : ''}>${t}</label>`;
       ask('Жоба қосу', `<label>Атауы<input name="title" required maxlength="80"></label>
         <label>Қысқаша сипаттама<textarea name="desc" rows="2" maxlength="200" placeholder="Жоба не істейді, кімге керек"></textarea></label>
         <label>Үйірме<select name="club">${clubs.map((c) => `<option value="${c}">${esc(P.club(S, c).short)}</option>`).join('')}</select></label>
-        <label>Кімдікі<select name="team"><option value="">Жеке жобам</option>${teams.map((t) => `<option value="${t.id}">Команда: ${esc(t.name)}</option>`).join('')}</select></label>
+        ${isT ? '<p class="k" style="margin:0">Жоба «Мұғалім жобасы» белгісімен шығады, сайтқа кірген адамның бәрі көреді.</p>' : `<label>Кімдікі<select name="team"><option value="">Жеке жобам</option>${teams.map((t) => `<option value="${t.id}">Команда: ${esc(t.name)}</option>`).join('')}</select></label>`}
         ${teams.length ? `<fieldset class="ghp"><legend>Команда мүшелері</legend>${teams.map((t) => `<div class="k">${esc(t.name)}</div>${t.memberIds.filter((m) => m !== me.id).map((m) => `<label class="chk"><input type="checkbox" name="m" value="${m}" checked>${nm(m)}</label>`).join('')}`).join('')}<p class="k">Тек таңдалған командадағылар есепке алынады.</p></fieldset>` : ''}
-        <fieldset class="ghp"><legend>Кімге көрінеді</legend>${opt('vis', 'team', 'Тек командаға', false)}${opt('vis', 'lyceum', 'Лицейге', true)}${opt('vis', 'public', 'Бәріне ашық (галерея)', false)}</fieldset>
+        ${isT ? '' : `<fieldset class="ghp"><legend>Кімге көрінеді</legend>${opt('vis', 'team', 'Тек командаға', false)}${opt('vis', 'lyceum', 'Лицейге', true)}${opt('vis', 'public', 'Бәріне ашық (галерея)', false)}</fieldset>`}
         <fieldset class="ghp"><legend>Репо қайда ашылады</legend>${opt('repo', 'org', 'qostbil ұйымында', true)}${opt('repo', 'own', 'Өз GitHub аккаунтымда', false)}${DB ? '' : '<p class="k">Демо: нақты нұсқада репо GitHub App арқылы ашылады.</p>'}</fieldset>${DB ? repoField('') : ''}
         <label>Сайттың сілтемесі (болса)<input name="url" type="url" placeholder="https://..."></label>`, 'Қосу',
         (f) => { const team = f.get('team'), vis = f.get('vis') === 'team' && !team ? 'lyceum' : f.get('vis');
