@@ -71,9 +71,13 @@ const empty = Object.fromEntries(Object.keys(rows).map((k) => [k, []]));
   assert.ok(none.html.includes('Аккаунт әлі қосылмаған'));
   // Бос жаңа база: мұғалім беті құламайды
   const fresh = { ...empty, pbl_people: [{ id: 'T', role: 'teacher', name: 'Мұғалім' }], pbl_clubs: rows.pbl_clubs, pbl_club_teachers: [{ club_id: 'o', teacher_id: 'T' }] };
-  for (const h of ['#m', '#club-o', '#club-o-students', '#club-o-tasks', '#club-o-comps', '#club-o-resp']) {
+  // Адам жазған ұйым атауы HTML болып кетпейді; бос әрі жауаптысыз командамен де беттер ашылады
+  fresh.pbl_clubs = fresh.pbl_clubs.map((c) => ({ ...c, name: '<i>x', short: '<i>x', room: '<i>x' }));
+  fresh.pbl_teams = [{ id: 'e1', club_id: 'o', name: 'Бос', responsible_id: null }];
+  fresh.pbl_tasks = [{ ...rows.pbl_tasks[0], club_id: 'o', team_id: 'e1' }];
+  for (const h of ['#m-team', '#m-tasks', '#m-comps', '#m-projects', '#m-profile', '#m', '#club-o', '#club-o-students', '#club-o-tasks', '#club-o-comps', '#club-o-resp']) {
     const r = await bootDb({ id: 'T' }, h, fresh);
-    assert.ok(!/undefined|NaN|\[object/.test(r.html), h + ': бос базада undefined');
+    assert.ok(!/undefined|NaN|\[object/.test(r.html), h + ': бос базада undefined'); assert.ok(!r.html.includes('<i>x'), h + ': атау экрандалмаған');
   }
   const studs = (await bootDb({ id: 'T' }, '#club-o-students', fresh)).html;
   assert.ok(studs.includes('Оқушы қосу') && studs.includes('data-act="resetpw"'), 'базада оқушы қосу мен жаңа құпиясөз батырмалары');

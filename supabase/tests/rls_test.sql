@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -242,6 +242,42 @@ do $$ begin
   assert (select count(*) from auth.identities where user_id = '00000000-0000-0000-0000-0000000000d2') = 1, 'тек GitHub жазбасы босайды';
   assert (select count(*) from pbl_people where github is not null) = 2;
 end $$;
+
+-- Ұйым, команда, рөлдер (008_team_manage.sql)
+select pg_temp.as_user(:T1);
+select pbl_save_club('dz', 'Дизайн клубы', 'Дизайн', '#112233', '');
+select pbl_save_club('dz', 'Дизайн клубы 2', 'Дизайн', '#112233', '101');
+do $$ begin assert (select name = 'Дизайн клубы 2' and room = '101' from pbl_clubs where id = 'dz') and pbl_teaches('dz'); end $$;
+select pg_temp.fails($q$ select pbl_save_club('r', 'Бөтен', 'Бөтен', '#112233', '') $q$);
+select pg_temp.fails($q$ select pbl_save_club('zz', 'Түс', 'Түс', 'red;}', '') $q$);
+select pg_temp.fails($q$ select pbl_save_club('a-b', 'Id', 'Id', '#112233', '') $q$);
+select pbl_create_team('n1', 'dz', 'Альфа');
+select pbl_rename_team('n1', 'Бета');
+select pg_temp.fails($q$ select pbl_create_team('n2', 'r', 'Бөтен') $q$);
+select pg_temp.fails($q$ select pbl_rename_team('fll', 'Бөтен') $q$);
+select pg_temp.fails($q$ select pbl_delete_team('t8') $q$);   -- тапсырмасы бар
+select pbl_delete_team('n1');
+do $$ begin assert not exists (select 1 from pbl_teams where id = 'n1'); end $$;
+select pbl_set_member_role('t8', :A, 'pm');
+select pg_temp.fails(format($q$ select pbl_set_member_role('t8', '%s', 'boss') $q$, :A));
+select pg_temp.fails(format($q$ select pbl_set_member_role('fll', '%s', 'pm') $q$, :C));
+do $$ begin assert (select role from pbl_team_members where team_id = 't8' and student_id = '00000000-0000-0000-0000-0000000000b1') = 'pm'; end $$;
+select pbl_set_responsible('t8', null);
+select pg_temp.as_user(:A);
+select pg_temp.fails($q$ select pbl_create_team('n3', 'o', 'Жауапты емес') $q$);
+select pg_temp.as_user(:T1);
+select pbl_set_responsible('t8', :A);
+select pg_temp.as_user(:A);
+select pbl_create_team('n3', 'o', 'А командасы', array[:B]::uuid[]);
+do $$ begin assert (select count(*) from pbl_team_members where team_id = 'n3') = 2 and pbl_is_resp('n3'); end $$;
+select pg_temp.fails(format($q$ select pbl_create_team('n4', 'o', 'Бөтен оқушы', array['%s']::uuid[]) $q$, :C));
+select pg_temp.fails($q$ select pbl_create_team('n4', 'r', 'Бөтен ұйым') $q$);
+select pg_temp.fails($q$ select pbl_save_club('zz', 'Оқушы', 'Оқушы', '#112233', '') $q$);
+select pg_temp.fails($q$ select pbl_rename_team('n3', 'Оқушы') $q$);
+select pg_temp.fails($q$ select pbl_delete_team('n3') $q$);
+select pg_temp.fails(format($q$ select pbl_set_member_role('n3', '%s', 'pm') $q$, :A));
+select pg_temp.as_user(:B);
+select pg_temp.fails($q$ select pbl_create_team('n5', 'o', 'Жай оқушы') $q$);
 
 -- Кірмеген адам ештеңе көрмейді
 reset role; set role anon;

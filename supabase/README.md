@@ -2,7 +2,8 @@
 
 ## Не бар
 
-- `migrations/007_github_auth.sql` — GitHub-пен кіру, оқушының өзі тіркелуі (`pbl_register`), жобаға репо байланыстыру (`pbl_set_project_repo`). GitHub логині қолмен жазылмайды, Supabase Auth жазбасынан алынады. **Әлі қолданылған жоқ.**
+- `migrations/008_team_manage.sql` — «Командалар» бөлімі: ұйым қосу мен баптау, команда құру, атауын өзгерту, өшіру, мүшелердің рөлі (`pbl_team_members.role`), жауапты оқушыны алып тастау. 007-ден кейін қолданылады. Lyceum Life базасына 2026-12-30 қолданылды.
+- `migrations/007_github_auth.sql` — GitHub-пен кіру, оқушының өзі тіркелуі (`pbl_register`), жобаға репо байланыстыру (`pbl_set_project_repo`). GitHub логині қолмен жазылмайды, Supabase Auth жазбасынан алынады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/006_team_members.sql` — `pbl_set_member`: мұғалім өз үйірмесінің командасына оқушы қосады не шығарады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/005_level_work.sql` — VibeCoders деңгей жұмыстары (`pbl_vc_work`) және `pbl_complete_level`: ағымдағы деңгейдің сілтемесін жібергенде келесі деңгей ашылады. Lyceum Life базасына 2026-12-30 қолданылды.
 - `migrations/004_profile.sql` — профиль бағандары (өзі туралы, дағдылар, түс, ClassFlow, баптаулар, GitHub рұқсаттары), `pbl_achievements` және 5 өзгерту функциясы. Lyceum Life базасына 2026-12-30 қолданылды.
@@ -19,8 +20,8 @@
 | Рөл | Көреді | Өзгерте алады |
 |---|---|---|
 | Оқушы | Өз командалары, командаластары, өз үйірмесінің жарыстары, өз тіркелуі | Өз жұмысын жібереді, жарысқа тіркеледі, есеп қосады, GitHub логині, 1-деңгей жұмысы, ЖИ тексеру (күніне 3) |
-| Жауапты оқушы | Оқушы көретіннің бәрі | Команданың қатысуын жібереді, еске салады, командаластың жұмысын бағалайды (өзінікін емес), PR мақұлдайды |
-| Мұғалім | Өз үйірмелерінің бәрі | Қатысуды растайды, баға қояды, тапсырма мен жарыс қосады, тіркейді, жауапты оқушыны тағайындайды, оқушы қосады |
+| Жауапты оқушы | Оқушы көретіннің бәрі | Команданың қатысуын жібереді, еске салады, командаластың жұмысын бағалайды (өзінікін емес), PR мақұлдайды, өз командаластарынан жаңа команда құрады |
+| Мұғалім | Өз үйірмелерінің бәрі | Қатысуды растайды, баға қояды, тапсырма мен жарыс қосады, тіркейді, жауапты оқушы мен рөлдерді тағайындайды, оқушы қосады, ұйым мен команда құрады |
 | Бірнеше үйірме мұғалімі | Барлық өз үйірмесі | Сол үйірмелердің бәрінде мұғалім сияқты |
 
 Кестелерге тікелей жазу жабық: әр өзгеріс `pbl_*` функциясы арқылы өтеді, ол рұқсатты өзі тексереді.
@@ -51,7 +52,7 @@
 
 ## Іске қосу (рұқсаттан кейін)
 
-1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, `005_level_work.sql`, `006_team_members.sql`, `007_github_auth.sql`, сосын `seed_clubs.sql`.
+1. Миграция: `migrations/001_pbl.sql`, `002_search_path.sql`, `003_projects.sql`, `004_profile.sql`, `005_level_work.sql`, `006_team_members.sql`, `007_github_auth.sql`, `008_team_manage.sql`, сосын `seed_clubs.sql`.
 2. Сервер функциялары: `functions/pbl-create-student` және `functions/pbl-reset-password` (екеуінде де JWT тексеру қосулы). Қажет болса `PBL_LOGIN_DOMAIN` айнымалысы.
 3. Алғашқы мұғалім: `bootstrap_teacher.sql`.
 4. `js/config.js` ішіне жобаның URL-і мен publishable кілтін жазу. Service role кілті сайтқа ешқашан жазылмайды.
@@ -60,5 +61,5 @@
 
 ```
 createdb pbltest
-psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f migrations/004_profile.sql -f migrations/005_level_work.sql -f migrations/006_team_members.sql -f migrations/007_github_auth.sql -f tests/rls_test.sql
+psql -v ON_ERROR_STOP=1 -d pbltest -f tests/stubs.sql -f migrations/001_pbl.sql -f migrations/003_projects.sql -f migrations/004_profile.sql -f migrations/005_level_work.sql -f migrations/006_team_members.sql -f migrations/007_github_auth.sql -f migrations/008_team_manage.sql -f tests/rls_test.sql
 ```

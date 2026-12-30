@@ -163,6 +163,7 @@
     if (add) { if (!has) t.memberIds.push(sid); return { ok: true, changed: !has }; }
     if (t.responsibleId === sid) return { error: 'Алдымен командаға басқа жауапты оқушы тағайындаңыз' };
     t.memberIds = t.memberIds.filter((x) => x !== sid);
+    if (t.roles) delete t.roles[sid];
     return { ok: true, changed: has };
   }
   // Мұғалімге: үйірме оқушыларының жіберген деңгей жұмыстары, ең жаңасы жоғарыда
@@ -280,7 +281,53 @@
   }
   function setResponsible(S, teamId, sid) {
     const t = team(S, teamId);
-    if (t.memberIds.includes(sid)) t.responsibleId = sid;
+    if (!sid) delete t.responsibleId;
+    else if (t.memberIds.includes(sid)) t.responsibleId = sid;
+  }
+  // --- «Командалар» бөлімі: ұйымдар, командалар, мүшелердің рөлі (базада 008_team_manage.sql сол ережені өзі тексереді) ---
+  const ROLES = { pm: 'жоба жетекшісі', design: 'дизайнер', dev: 'әзірлеуші', test: 'тестер' };
+  const teamless = (S) => S.students.filter((x) => !teamsOf(S, x.id).length);
+  function setRole(S, teamId, sid, role) {
+    const t = team(S, teamId);
+    if (t.memberIds.includes(sid)) t.roles = { ...t.roles, [sid]: ROLES[role] ? role : undefined };
+  }
+  function saveClub(S, tid, id, { name, short, color, room }) {
+    const v = { name: String(name || '').trim(), short: String(short || '').trim(), color, room: String(room || '').trim() };
+    if (v.name.length < 2 || v.short.length < 2) return { error: 'Атауы мен қысқа атауын жазыңыз' };
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return { error: 'Түсін таңдаңыз' };
+    const t = teacher(S, tid);
+    if (id) return t.clubIds.includes(id) ? Object.assign(club(S, id), v) : { error: 'Бұл ұйым сізге қатысты емес' };
+    const c = { id: uid('c'), topics: [], ...v };
+    S.clubs.push(c); t.clubIds.push(c.id);
+    return c;
+  }
+  // Жауапты оқушы жаңа командаға тек өзі жауапты командалардың мүшелерін шақырады
+  const recruits = (S, sid, clubId) => [...new Set(responsibleTeams(S, sid).filter((t) => t.clubId === clubId).flatMap((t) => t.memberIds))].filter((x) => x !== sid);
+  const TEAM_NAME = { error: 'Команда атауы кемінде 2 таңба болсын' };
+  function createTeam(S, me, clubId, name, members = []) {
+    name = String(name || '').trim();
+    if (name.length < 2) return TEAM_NAME;
+    const t = { id: uid('t'), clubId, name, memberIds: [] };
+    if (me.role === 'teacher') { if (!teacher(S, me.id).clubIds.includes(clubId)) return { error: 'Рұқсат жоқ' }; }
+    else {
+      const ok = recruits(S, me.id, clubId);
+      if (!responsibleTeams(S, me.id).some((x) => x.clubId === clubId) || members.some((m) => !ok.includes(m))) return { error: 'Рұқсат жоқ' };
+      t.memberIds = [me.id, ...members]; t.responsibleId = me.id;
+    }
+    S.teams.push(t);
+    return t;
+  }
+  function renameTeam(S, id, name) {
+    name = String(name || '').trim();
+    if (name.length < 2) return TEAM_NAME;
+    team(S, id).name = name;
+    return { ok: true };
+  }
+  function deleteTeam(S, id) {
+    if ([S.tasks, S.attendance, S.projects || []].some((l) => l.some((x) => x.teamId === id))) return { error: 'Бұл команданың тапсырмасы, қатысуы не жобасы бар, сондықтан өшпейді' };
+    S.teams = S.teams.filter((t) => t.id !== id);
+    S.sessions = S.sessions.filter((x) => x.teamId !== id);
+    return { ok: true };
   }
   function remind(S, taskId, sid, by) { S.reminders.push({ taskId, studentId: sid, by, date: today() }); }
   const remindersFor = (S, sid) => S.reminders.filter((r) => r.studentId === sid);
@@ -469,6 +516,7 @@
     submitAttendance, confirmAttendance, submitTask, checkTask, addSolve, toggleRegister,
     addTask, addCompetition, setResponsible, remind, remindersFor, loginOf, findByLogin, findByGithub, registerStudent, projectsFor, addProject,
     projectsMine, projectsTeam, gallery, taskBoard, monitor, levelProgress, completeLevel, allLevelsDone, levelWorks, setMember,
+    ROLES, teamless, setRole, saveClub, recruits, createTeam, renameTeam, deleteTeam,
     updateProfile, setLink, settingsOf, setSetting, achievementsOf, addAchievement, githubPermissions, setGithubAccess,
   };
   root.PBL = API;
