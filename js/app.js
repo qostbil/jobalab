@@ -113,7 +113,7 @@
     const home = () => { if (!me) return '#login'; if (me.role !== 'teacher') return me.role === 'student' ? '#s' : '#r'; return '#m'; };
 
   function viewLogin() {
-    if (DB) return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></div>
+    if (DB) return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA<b>LAB</b></span></div>
       <h1>Үйірмелер мен жобалар бір жерде</h1>
       <p>Мұғалім берген логин мен құпиясөзбен кіріңіз. Мұғалімдер email-мен кіреді.</p>
       <form class="c" id="signin" style="max-width:360px;margin:0 auto;display:grid;gap:10px;text-align:left">
@@ -133,7 +133,7 @@
           <label>Құпиясөз<input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
           <button class="btn wide">Тіркелу</button><p class="k">Тіркелген соң мұғалім сізді үйірме мен командаға қосады.</p></form>`;
     return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="auth">
-      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></div>
+      <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA<b>LAB</b></span></div>
         <h1>Үйірмелер мен жобалар бір жерде</h1>
         <p>Project Based Learning [жобаға негізделген оқыту]. Олимпиада, робототехника және VibeCoders. Бұл демо нұсқа: барлық аттар мен сандар үлгі ғана.</p></div>
       <div class="c auth-card">
@@ -154,7 +154,7 @@
     const mark = (k, col) => (col ? `<span class="dot" style="background:${col}"></span>` : ic(k));
     const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Үйірмелерім</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
     return `<div class="app">
-      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA <b>X</b></span></a><span class="sp"></span>
+      <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">JOBA<b>LAB</b></span></a><span class="sp"></span>
         <a class="me" href="${me.role === 'teacher' ? '#m-profile' : '#s-profile'}" title="Профиль мен баптаулар">${av(accName(acc), Math.max(0, ACCOUNTS.indexOf(acc)), '', (me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id))?.color)}<div>${esc(accName(acc))}<small>${acc.sub}</small></div></a>
         ${themeBtn()}<button class="out" data-act="logout">Шығу</button></header>
       <nav class="nav" aria-label="Мәзір">${links}${extraNav}</nav>
@@ -192,7 +192,7 @@
   function acctCard(sid) {
     const st = P.student(S, sid), vc = P.clubIdsOf(S, sid).includes('v');
     const gh = st.github ? `<span class="chip ok">GitHub · ${esc(st.github)}</span>` : vc ? '<button class="chip w" data-act="ghlink" style="border:0">GitHub байланыспаған</button>' : '';
-    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · JOBA X аккаунты</small><div class="acct-ch"><span class="chip b">JOBA X ✓</span>${gh}</div></div></div>`;
+    return `<div class="acct">${avS(sid, 's')}<div class="t"><b>${nm(sid)}</b><small>${esc(st.cls)} · JobaLab аккаунты</small><div class="acct-ch"><span class="chip b">JobaLab ✓</span>${gh}</div></div></div>`;
   }
 
   // Барлық оқушыға ортақ мәзір: компьютерде де, телефонда да сол ретпен.
@@ -317,7 +317,7 @@
   // Жобаларым: әр жобаның алғашқы беті шағын терезеде көрінеді.
   // Жобалар: үш қойынды — Менің жобам, Команданың жобасы, Галерея (бәріне ашық)
   const VIS = { team: 'команда көреді', lyceum: 'лицей көреді', public: 'галереяда' };
-  // GitHub деректері JOBA X ішінде, өз стилімізде, қазақша (GitHub-тың өз беті не ендірмесі емес)
+  // GitHub деректері JobaLab ішінде, өз стилімізде, қазақша (GitHub-тың өз беті не ендірмесі емес)
   function ghBlock(g, small) {
     if (!g) return '';
     const ago = (d) => { const n = -P.daysFrom(d); return n <= 0 ? 'бүгін' : n === 1 ? 'кеше' : n + ' күн бұрын'; };
@@ -583,7 +583,7 @@
     const link = (kind, label, mark, val) => `<div class="li">${mark}<div class="t">${label}<small>${val ? 'Байланысқан: ' + esc(val) : 'Байланыспаған'}${kind === 'github' && val && p.ghAccess ? '<br>' + ghAccessText(p.ghAccess) : ''}</small></div>${val ? `${kind === 'github' ? `<button class="btn g sm" data-act="ghaccess">${tr('gh.access')}</button>` : ''}<button class="btn g sm" data-act="unlink" data-k="${kind}">Ажырату</button>` : `<button class="btn sm" data-act="link" data-k="${kind}">Байланыстыру</button>`}</div>`;
     const hero = `<div class="hello hero prof-hero">${av(p.name, idx, 'xl', p.color)}<div class="hero-t"><span class="k">${sub}</span><h3>${esc(p.name)}</h3>${p.bio ? `<p class="bio">${esc(p.bio)}</p>` : '<p class="k">Өзіңіз туралы қысқаша жазыңыз.</p>'}${skills ? `<div class="skills">${skills}</div>` : ''}</div><span class="sp"></span><button class="btn" data-act="editprof">${ic('user')}Профильді өңдеу</button></div>`;
     const links = `<div class="c s6"><h4>Байланысқан аккаунттар</h4>
-      <div class="li"><img class="mark sm" src="img/logo.svg" alt=""><div class="t">JOBA X<small>${isT ? 'Мұғалім аккаунты' : 'Логин: ' + esc(P.loginOf(p))}</small></div><span class="chip ok">негізгі</span></div>
+      <div class="li"><img class="mark sm" src="img/logo.svg" alt=""><div class="t">JobaLab<small>${isT ? 'Мұғалім аккаунты' : 'Логин: ' + esc(P.loginOf(p))}</small></div><span class="chip ok">негізгі</span></div>
       ${link('github', 'GitHub', `<span class="lic">${ic('gh')}</span>`, p.github)}${link('classflow', 'ClassFlow', `<span class="lic">${cfMark}</span>`, p.classflow)}
       <p class="k" style="margin:10px 0 0">${isT ? 'GitHub арқылы VibeCoders-тегі PR-ларды көресіз.' : 'GitHub VibeCoders тапсырмалары үшін, ClassFlow сабақ платформасымен бірге кіру үшін керек.'} Демо: нақты нұсқада байланыс GitHub пен ClassFlow-дың өз беті арқылы болады.</p></div>`;
     const seg = (name, val, opts) => `<div class="seg">${opts.map(([v, t]) => `<button type="button" data-act="setting" data-n="${name}" data-v="${v}" aria-pressed="${val === v}">${t}</button>`).join('')}</div>`;
@@ -675,7 +675,7 @@
     const parts = location.hash.replace(/^#/, '').split('-').filter((x) => x && x !== 'login');
     if (DB && S === undefined) { app.innerHTML = `<div class="login">${loader()}</div>`; return; }
     if (DB && uid && !me) { app.innerHTML = `<div class="login"><h1>Аккаунт әлі қосылмаған</h1><p>Мұғаліміңіз сізді үйірмеге қосқаннан кейін кіре аласыз.</p><button class="btn g" data-act="logout">Шығу</button></div>`; return; }
-    if (!me) { app.innerHTML = perch(viewLogin(), 'login'); document.title = 'JOBA X · Кіру'; return; }
+    if (!me) { app.innerHTML = perch(viewLogin(), 'login'); document.title = 'JobaLab · Кіру'; return; }
     if (!parts.length) { location.replace(home()); return; }
     const [a, b, c] = parts;
     let nav, body;
@@ -702,7 +702,7 @@
     const pose = PAGE_POSE[b ? `${a}-${b}` : a] || PAGE_POSE[a];
     if (pose && !body.includes('class="c s12 oops"')) body = perch(body, pose);
     app.innerHTML = shell(nav.items, body, nav.extra);
-    document.title = 'JOBA X';
+    document.title = 'JobaLab';
   }
 
   // ---------- әрекеттер ----------

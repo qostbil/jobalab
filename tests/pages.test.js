@@ -29,7 +29,7 @@ assert.ok(prof.includes('qostbil: оқу және жазу · өз репола�
 assert.ok(prof.includes('English · кейін') && prof.includes('Русский · кейін'), 'тілдер');
 assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile').html.includes('sethome'), 'ашылатын бет баптауы алынды');
 const gal = boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html;
-assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JOBA X ішінде қазақша');
+assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JobaLab ішінде қазақша');
 // Тапсырмалардың үш көрінісі, жоба беті, командалар, мұғалімнің бақылау тақтасы
 const tk = boot({ role: 'student', id: 's1' }, '#s-tasks').html;
 assert.ok(tk.includes('Істеу керек') && tk.includes('Тексеруде') && tk.includes('data-act="tview"') && tk.includes('data-act="tfilter"'), 'Kanban және сүзгі');

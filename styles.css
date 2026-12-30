@@ -1,4 +1,4 @@
-/* Joba X дизайны: қараңғы фон, лайм екпін, әр үйірменің өз түсі. Лайм фонның үстіндегі мәтін әрқашан қара (--onl). */
+/* JobaLab дизайны: қараңғы фон, лайм екпін, әр үйірменің өз түсі. Лайм фонның үстіндегі мәтін әрқашан қара (--onl). */
 :root{
   --lime:#c6f24e;--lime2:#d6f77a;--onl:#13161c;--b:#c6f24e;--b2:rgba(198,242,78,.12);--b3:rgba(198,242,78,.38);
   --ink:#eef1f5;--ink2:#c4cad4;--mu:#8e96a3;--li:#272c35;--su:#1f232b;--bg:#0d0f13;--card:#16191f;--card2:#1c2027;
@@ -257,7 +257,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ptabs a.on{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
 .shot.none{display:grid;place-items:center;align-content:center;gap:2px;background:color-mix(in srgb,var(--cc) 18%,var(--card2));color:var(--cc)}
 .shot.none span{font:700 34px Unbounded,sans-serif}.shot.none small{color:var(--mu)}
-/* GitHub деректері JOBA X ішінде */
+/* GitHub деректері JobaLab ішінде */
 .ghb{border:1px solid var(--li);border-radius:12px;padding:10px;display:grid;gap:6px;margin:4px 0 6px;background:var(--card2)}
 .ghr{display:flex;align-items:center;gap:6px;font-size:13px}.ghr .i{width:16px;height:16px}
 .ghs{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu)}.ghs b{color:var(--ink)}
