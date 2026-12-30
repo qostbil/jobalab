@@ -155,6 +155,7 @@
         <div class="or"><span>немесе</span></div>
         <button type="button" class="btn wide gh" data-act="ghsignin">${GH_MARK}GitHub арқылы кіру</button></form>
       <p class="k">Құпиясөзді ұмытсаңыз, мұғаліміңізге айтыңыз.</p>
+      <p><a href="#open">Мұғалімдердің жобаларын көру →</a></p>
       <div style="max-width:360px;margin:20px auto 0;display:grid;gap:10px;text-align:left"><b>Аккаунтыңыз жоқ па?</b>
         <button class="btn g" data-act="ghsignin">${GH_MARK}GitHub арқылы тіркелу</button>
         <span class="k">Оқушы GitHub-пен кіріп, аты-жөні мен сыныбын жазады. Командаға мұғалім қосады.</span></div></div>`;
@@ -172,7 +173,7 @@
     return `<div class="login"><div class="login-tb">${themeBtn()}</div><div class="auth">
       <div class="auth-hero"><div class="logo"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">Joba<b>Lab</b></span></div>
         <h1>Үйірмелер мен жобалар бір жерде</h1>
-        <p>Project Based Learning [жобаға негізделген оқыту]. Олимпиада, робототехника және VibeCoders. Бұл демо нұсқа: барлық аттар мен сандар үлгі ғана.</p></div>
+        <p>Project Based Learning [жобаға негізделген оқыту]. Олимпиада, робототехника және VibeCoders. Бұл демо нұсқа: барлық аттар мен сандар үлгі ғана.</p><p><a href="#open">Мұғалімдердің жобаларын көру →</a></p></div>
       <div class="c auth-card">
         <div class="seg auth-tabs" role="tablist"><button role="tab" aria-pressed="${tab === 'in'}" data-act="authtab" data-v="in">Кіру</button><button role="tab" aria-pressed="${tab === 'up'}" data-act="authtab" data-v="up">Тіркелу</button></div>
         <button class="btn wide gh" data-act="ghsignin">${GH_MARK}GitHub арқылы кіру</button>
@@ -399,11 +400,33 @@
     const who = x.ownerId === sid ? 'Мен қостым' : nm(x.ownerId) + ' қосты';
     return `<article class="c s4 proj">${shotOf(x)}
       <h4>${esc(x.title)} ${projChip(x)}</h4>${x.desc ? `<p class="k" style="margin:0 0 4px">${esc(x.desc)}</p>` : ''}${ghBlock(x.gh)}
-      <div class="k">${who}${cl ? ' · ' + esc(cl.short) : ''}${x.visibility ? ' · ' + VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div><a class="more" href="#s-project-${x.id}">Жобаны ашу →</a></article>`;
+      <div class="k">${who}${cl ? ' · ' + esc(cl.short) : ''}${x.visibility ? ' · ' + VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div>${openLink(x)}</article>`;
+  }
+  const openLink = (x) => { const n = P.commentsOf(S, x.id).length; return `<a class="more" href="#${me.role === 'teacher' ? 'm' : 's'}-project-${x.id}">Жобаны ашу${n ? ` · ${n} пікір` : ''} →</a>`; };
+  function commentsBlock(x) {
+    if (x.visibility !== 'public') return '';
+    const list = P.commentsOf(S, x.id), can = P.canComment(S, me.id, x);
+    return `<div class="c s12"><h4>Пікірлер <span class="k">${can ? list.length : ''}</span><span class="sp"></span>${can ? `<button class="btn g sm" data-act="addcomment" data-p="${esc(x.id)}">${ic('plus')}Пікір жазу</button>` : ''}</h4>${can
+      ? list.map((c) => `<div class="li">${av(c.name, S.students.findIndex((s) => s.id === c.authorId), 's', person(c.authorId)?.color)}<div class="t"><b>${esc(c.name)}</b>${P.teacher(S, c.authorId) ? ' <span class="chip">мұғалім</span>' : ''}<div style="white-space:pre-line;overflow-wrap:anywhere">${esc(c.body)}</div><small>${rel(P.isoLocal(new Date(c.at)))}</small></div>${P.canDeleteComment(S, me.id, c) ? `<button class="btn g sm" data-act="delcomment" data-c="${esc(c.id)}">Өшіру</button>` : ''}</div>`).join('') || empty('Әзірге пікір жоқ. Бірінші болып жазыңыз.')
+      : '<p class="k">Пікірлер командаға қосылғаннан кейін ашылады.</p>'}</div>`;
+  }
+  // Мұғалім жобаларының ашық беті (#open): аккаунтсыз да ашылады. Базада тек pbl_open_projects берген бағандар бар.
+  let openList = null; // null — әлі жүктелмеген, 'load' — жүктеліп жатыр, { error } — қате
+  function loadOpen() {
+    openList = 'load';
+    DB.openProjects().then((r) => { openList = r; }, (e) => { openList = { error: DB.errorText(e) }; }).then(render);
+  }
+  function viewOpen() {
+    if (DB && !openList) loadOpen();
+    const list = DB ? openList : P.teacherProjects(S).map((x) => ({ ...x, descr: x.desc, author: P.teacher(S, x.ownerId).name, club: x.clubId && P.club(S, x.clubId).short }));
+    const cards = list === 'load' ? `<div class="s12">${loader()}</div>` : list.error ? `<div class="c s12">${empty(esc(list.error))}</div>`
+      : list.map((x) => `<article class="c s4 proj">${shotOf({ url: x.url, title: x.title })}<h4>${esc(x.title)} <span class="chip">Мұғалім жобасы</span></h4>${x.descr ? `<p class="k" style="margin:0">${esc(x.descr)}</p>` : ''}<div class="k">${esc(x.author)}${x.club ? ' · ' + esc(x.club) : ''}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div></article>`).join('') || `<div class="c s12">${empty('Әзірге ашық жоба жоқ')}</div>`;
+    return `<header class="top" style="min-height:64px"><a class="logo" href="${me ? home() : '#login'}"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">Joba<b>Lab</b></span></a><span class="sp"></span>${themeBtn()}<a class="btn g" href="${me ? home() : '#login'}">${me ? 'Сайтқа қайту' : 'Кіру'}</a></header>
+      <main class="body" id="main" style="margin:0 auto"><div class="hello"><h3>Мұғалімдердің жобалары</h3></div>${cards}</main>`;
   }
   // Жоба беті: Шолу және Команда қойындылары
   function viewProject(sid, pid) {
-    const x = [...P.projectsFor(S, sid), ...P.gallery(S)].find((p) => p.id === pid);
+    const x = [...P.projectsFor(S, sid), ...(me.role === 'teacher' ? S.projects || [] : P.gallery(S))].find((p) => p.id === pid);
     if (!x) return errorView('Жоба табылмады', 'Жоба жойылған не сізге көрінбейтін болуы мүмкін.');
     const tm = x.teamId && P.team(S, x.teamId), cl = x.clubId && P.club(S, x.clubId);
     const members = tm ? (x.memberIds && x.memberIds.length ? x.memberIds : tm.memberIds) : [x.ownerId];
@@ -412,8 +435,8 @@
     const body = tab === 'team'
       ? `<div class="c s12"><h4>Команда ${tm ? `<span class="chip b">${esc(tm.name)}</span>` : projChip(x)}</h4>${members.map((m) => `<div class="li">${avS(m, 's')}<div class="t">${nm(m)}<small>${esc(P.student(S, m)?.cls || '')} · ${role(m)}</small></div>${x.gh?.people.includes(m) ? '<span class="chip ok">GitHub-та өзгеріс жасаған</span>' : ''}</div>`).join('')}</div>`
       : `<div class="c s7">${x.desc ? `<p style="margin:0 0 8px">${esc(x.desc)}</p>` : ''}<div class="k">${cl ? esc(cl.short) + ' · ' : ''}${x.visibility ? VIS[x.visibility] : ''}${x.repo ? ' · репо: ' + (x.repo === 'org' ? 'qostbil' : 'өз аккаунты') : ''}</div>${x.url ? `<p>${extLink(x.url, 'Сайтты ашу ↗')}</p>` : ''}</div><div class="c s5"><h4>${tr('gh.data')}</h4>${ghBlock(x.gh) || empty(x.ghRepo ? esc(x.ghRepo) + ' байланған. Деректерін көру үшін GitHub-пен кіріңіз; репо жабық болса, сізге рұқсат керек.' : 'Репо әлі байланбаған')}${x.gh?.tasks?.length ? `<h4>Тапсырмалар (issue)</h4>${ghIssues([x.gh])}` : ''}${DB && x.ownerId === sid && !x.id.startsWith('fw') ? `<div class="row-c" style="gap:8px;margin-top:8px"><button class="btn g sm" data-act="projrepo" data-p="${esc(x.id)}">${x.ghRepo ? 'Репоны өзгерту' : 'Репо байланыстыру'}</button>${DB.ghToken(uid) ? '' : `<button class="btn g sm" data-act="ghlink">GitHub-пен байланысу</button>`}</div>` : ''}</div>`;
-    return `<div class="hello"><h3>${esc(x.title)}</h3><span class="sp"></span><a class="btn g" href="#s-projects">Барлық жобалар</a></div>
-      <div class="s12">${segBtns('ptab', tab, [['over', 'Шолу'], ['team', `Команда · ${members.length}`]])}</div>${body}`;
+    return `<div class="hello"><h3>${esc(x.title)}</h3><span class="sp"></span><a class="btn g" href="#${me.role === 'teacher' ? 'm' : 's'}-projects">Барлық жобалар</a></div>
+      <div class="s12">${segBtns('ptab', tab, [['over', 'Шолу'], ['team', `Команда · ${members.length}`]])}</div>${body}${commentsBlock(x)}`;
   }
   function viewStudentProjects(sid, tab) {
     tab = ['team', 'gallery'].includes(tab) ? tab : 'mine';
@@ -702,8 +725,8 @@
     const seen = new Set(), list = studs.flatMap((sid) => P.projectsFor(S, sid)).filter((x) => { const k = x.url + '|' + x.title; if (seen.has(k)) return false; seen.add(k); return true; });
     list.unshift(...P.teacherProjects(S));
     const card = (x) => `<article class="c s4 proj">${shotOf(x)}
-        <h4>${esc(x.title)} ${projChip(x)}</h4>${ghBlock(x.gh)}<div class="k">${nm(x.ownerId)}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div></article>`;
-    return `<div class="hello"><h3>Жобалар</h3><span class="chip">${list.length} жоба</span><span class="sp"></span><button class="btn" data-act="addproj">${ic('plus')}Жоба қосу</button></div>${list.map(card).join('') || `<div class="c s12">${empty('Әзірге жоба жоқ')}</div>`}${orgBlock('repos', cids)}`;
+        <h4>${esc(x.title)} ${projChip(x)}</h4>${ghBlock(x.gh)}<div class="k">${nm(x.ownerId)}${x.url ? ' · ' + extLink(x.url, 'сайтты ашу ↗') : ''}</div>${x.id.startsWith('fw') ? '' : openLink(x)}</article>`;
+    return `<div class="hello"><h3>Жобалар</h3><span class="chip">${list.length} жоба</span><span class="sp"></span><a class="btn g" href="#open">Ашық бет</a><button class="btn" data-act="addproj">${ic('plus')}Жоба қосу</button></div>${list.map(card).join('') || `<div class="c s12">${empty('Әзірге жоба жоқ')}</div>`}${orgBlock('repos', cids)}`;
   }
   function viewTeacherComps() {
     return `<div class="hello"><h3>Жарыстар</h3></div>` + myClubs().map((cid) => `${clubHead(cid)}<div class="c s12">${compTable(cid)}<div style="margin-top:10px"><button class="btn g sm" data-act="addcomp" data-club="${cid}">${ic('plus')}Жарыс қосу</button></div></div>`).join('');
@@ -757,6 +780,7 @@
     const app = document.getElementById('app');
     const parts = location.hash.replace(/^#/, '').split('-').filter((x) => x && x !== 'login');
     if (DB && S === undefined) { app.innerHTML = `<div class="login">${loader()}</div>`; return; }
+    if (parts[0] === 'open') { app.innerHTML = viewOpen(); document.title = 'JobaLab · Мұғалімдердің жобалары'; return; }
     if (DB && uid && !me) { app.innerHTML = viewRegister(); document.title = 'JobaLab · Тіркелу'; return; }
     if (!me) { app.innerHTML = perch(viewLogin(), 'login'); document.title = 'JobaLab · Кіру'; return; }
     if (!parts.length) { location.replace(home()); return; }
@@ -773,7 +797,7 @@
     } else if (a === 'r' && me.role === 'resp') {
       nav = respNav(studentId); body = b === 'team' ? viewRespTeam(studentId) : b === 'review' ? viewRespReview(studentId) : viewRespAttendance(studentId);
     } else if (a === 'm' && me.role === 'teacher') {
-      nav = teacherNav(); body = b === 'profile' ? viewProfile(c) : b === 'tasks' ? viewTeacherTasks() : b === 'projects' ? viewTeacherProjects() : b === 'comps' ? viewTeacherComps() : b === 'team' ? viewTeacherTeams(c) : viewMulti();
+      nav = teacherNav(); body = b === 'profile' ? viewProfile(c) : b === 'tasks' ? viewTeacherTasks() : b === 'projects' ? viewTeacherProjects() : b === 'project' ? viewProject(me.id, c) : b === 'comps' ? viewTeacherComps() : b === 'team' ? viewTeacherTeams(c) : viewMulti();
     } else if (a === 'club' && me.role === 'teacher') {
       nav = teacherNav(); body = viewClub(b, c);
     } else { location.replace(home()); return; }
@@ -812,7 +836,7 @@
       ask('Жоба қосу', `<label>Атауы<input name="title" required maxlength="80"></label>
         <label>Қысқаша сипаттама<textarea name="desc" rows="2" maxlength="200" placeholder="Жоба не істейді, кімге керек"></textarea></label>
         <label>Үйірме<select name="club">${clubs.map((c) => `<option value="${c}">${esc(P.club(S, c).short)}</option>`).join('')}</select></label>
-        ${isT ? '<p class="k" style="margin:0">Жоба «Мұғалім жобасы» белгісімен шығады, сайтқа кірген адамның бәрі көреді.</p>' : `<label>Кімдікі<select name="team"><option value="">Жеке жобам</option>${teams.map((t) => `<option value="${t.id}">Команда: ${esc(t.name)}</option>`).join('')}</select></label>`}
+        ${isT ? '<p class="k" style="margin:0">Жоба «Мұғалім жобасы» белгісімен шығады, аккаунты жоқ адам да көреді.</p>' : `<label>Кімдікі<select name="team"><option value="">Жеке жобам</option>${teams.map((t) => `<option value="${t.id}">Команда: ${esc(t.name)}</option>`).join('')}</select></label>`}
         ${teams.length ? `<fieldset class="ghp"><legend>Команда мүшелері</legend>${teams.map((t) => `<div class="k">${esc(t.name)}</div>${t.memberIds.filter((m) => m !== me.id).map((m) => `<label class="chk"><input type="checkbox" name="m" value="${m}" checked>${nm(m)}</label>`).join('')}`).join('')}<p class="k">Тек таңдалған командадағылар есепке алынады.</p></fieldset>` : ''}
         ${isT ? '' : `<fieldset class="ghp"><legend>Кімге көрінеді</legend>${opt('vis', 'team', 'Тек командаға', false)}${opt('vis', 'lyceum', 'Лицейге', true)}${opt('vis', 'public', 'Бәріне ашық (галерея)', false)}</fieldset>`}
         <fieldset class="ghp"><legend>Репо қайда ашылады</legend>${opt('repo', 'org', 'qostbil ұйымында', true)}${opt('repo', 'own', 'Өз GitHub аккаунтымда', false)}${DB ? '' : '<p class="k">Демо: нақты нұсқада репо GitHub App арқылы ашылады.</p>'}</fieldset>${DB ? repoField('') : ''}
@@ -823,7 +847,14 @@
           if (r.error) return toast(r.error);
           const np = S.projects.find((x) => x.id === r.id);
           sync('add_project', { p_id: np.id, p_title: np.title, p_desc: np.desc, p_url: np.url, p_team: np.teamId || '', p_club: np.clubId || '', p_visibility: np.visibility, p_members: np.memberIds, p_repo: np.repo })?.then(() => repo && setRepo(np, repo));
+          openList = null;
           busy('Жоба жүктеліп жатыр', () => toast('Жоба қосылды', true)); }); },
+    addcomment: (el) => ask('Пікір жазу', '<label>Пікіріңіз<textarea name="body" rows="4" required maxlength="500" placeholder="Не ұнады, нені жақсартуға болады?"></textarea></label><p class="k" style="margin:0">Аты-жөніңіз пікірдің жанында көрінеді. Пікірді өзіңіз не мұғалім өшіре алады.</p>', 'Жіберу',
+      (f) => { const c = P.addComment(S, me.id, el.dataset.p, f.get('body')); if (c.error) return toast(c.error);
+        sync('add_comment', { p_id: c.id, p_project: c.projectId, p_body: c.body }); toast('Пікір жазылды'); }),
+    delcomment: (el) => ask('Пікірді өшіру', '<p class="k" style="margin:0">Өшірілген пікір қайтарылмайды.</p>', 'Өшіру',
+      () => { const r = P.deleteComment(S, me.id, el.dataset.c); if (r.error) return toast(r.error);
+        sync('delete_comment', { p_id: el.dataset.c }); toast('Пікір өшірілді'); }),
     authtab: (el) => { loginTab = el.dataset.v; render(); },
     // Демо кіру: логин дайын оқушыға сәйкес келсе, сол оқушы болып кіреді.
     demoin: (f) => { const st = P.findByLogin(S, f.get('login'));

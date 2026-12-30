@@ -38,6 +38,14 @@ assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзге
     const { html } = boot({ role: u === 's1' ? 'student' : 'teacher', id: u }, h, S);
     assert.ok(html.includes('Есеп жинағы') && !/undefined|NaN/.test(html), h + ': мұғалім жобасы');
     if (h !== '#s-project-pt') assert.ok(html.includes('Мұғалім жобасы') && html.includes(T), h + ': белгі мен аты'); } }
+// Пікірлер: оқушы өзінікін, мұғалім бәрін өшіреді; мәтіні экрандалады. #open аккаунтсыз да ашылады, оқушы жобасын көрсетпейді
+{ const S = seed(); S.comments = [{ id: 'c1', projectId: 'p2', authorId: 's1', name: 'Аружан Т.', body: '<b>x', at: new Date().toISOString() }];
+  const at = (u, h) => boot(u && { role: u === 'nurlan' ? 'teacher' : 'student', id: u }, h, S).html;
+  for (const [u, h, del] of [['s1', '#s-project-p2', true], ['s9', '#s-project-p2', false], ['nurlan', '#m-project-p2', true]]) {
+    const p = at(u, h); assert.ok(p.includes('&lt;b&gt;x') && p.includes('data-act="addcomment"') && p.includes('data-act="delcomment"') === del && !/undefined|NaN/.test(p), u + ': пікірлер'); }
+  assert.ok(at('s1', '#s-projects-gallery').includes('1 пікір'));
+  S.projects.push({ id: 'pt', ownerId: 'nurlan', teamId: null, clubId: 'o', title: 'Есеп жинағы', desc: '', url: '', visibility: 'public', memberIds: ['nurlan'], repo: 'org' });
+  const o = at(null, '#open'); assert.ok(o.includes('Есеп жинағы') && !o.includes('Сынып кестесі') && !/undefined|NaN/.test(o), 'ашық бет'); }
 // Тапсырмалардың үш көрінісі, жоба беті, командалар, мұғалімнің бақылау тақтасы
 const tk = boot({ role: 'student', id: 's1' }, '#s-tasks').html;
 assert.ok(tk.includes('Істеу керек') && tk.includes('Тексеруде') && tk.includes('data-act="tview"') && tk.includes('data-act="tfilter"'), 'Kanban және сүзгі');
