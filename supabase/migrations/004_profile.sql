@@ -1,5 +1,5 @@
 -- Профиль, баптаулар мен жетістіктер базада. Жазу тек pbl_ функциялары арқылы.
--- Lyceum Life базасына әлі қолданылған жоқ: қолдану үшін Бағдаулеттің рұқсаты керек.
+-- Lyceum Life базасына 2026-12-30 қолданылды (Бағдаулет рұқсат берді).
 alter table pbl_people
   add column bio text not null default '' check (length(bio) <= 300),
   add column skills text[] not null default '{}' check (cardinality(skills) <= 10),

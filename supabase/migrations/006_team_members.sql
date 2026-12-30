@@ -1,5 +1,5 @@
 -- Мұғалім өз үйірмесінің командасына оқушы қосады не шығарады. Жауапты оқушыны шығаруға болмайды (алдымен ауыстыру керек).
--- Lyceum Life базасына әлі қолданылған жоқ: қолдану үшін Бағдаулеттің рұқсаты керек.
+-- Lyceum Life базасына 2026-12-30 қолданылды (Бағдаулет рұқсат берді).
 create function pbl_set_member(p_team text, p_student uuid, p_add boolean) returns void language plpgsql security definer set search_path = public as $$
 begin
   if not pbl_teaches(pbl_team_club(p_team)) or not exists (select 1 from pbl_people where id = p_student and role = 'student') then perform pbl_deny(); end if;
