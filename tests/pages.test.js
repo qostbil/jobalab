@@ -31,6 +31,13 @@ assert.ok(sets.includes('English · кейін') && sets.includes('Русски�
 assert.ok(!boot({ role: 'teacher', id: 'bagdaulet' }, '#m-profile-settings').html.includes('sethome'), 'ашылатын бет баптауы алынды');
 const gal = boot({ role: 'student', id: 's1' }, '#s-projects-gallery').html;
 assert.ok(gal.includes('qostbil/robot-sim') && gal.includes('Соңғы өзгеріс: «Робот бұрылысын түзеттім»') && !gal.includes('github.com/qostbil'), 'GitHub деректері JobaLab ішінде қазақша');
+// Мұғалім жобасы: белгісімен оқушының галереясында, жоба бетінде және мұғалімнің бөлімінде
+{ const S = seed(); S.projects.push({ id: 'pt', ownerId: 'nurlan', teamId: null, clubId: 'o', title: 'Есеп жинағы', desc: '', url: '', visibility: 'public', memberIds: ['nurlan'], repo: 'org' });
+  const T = S.teachers.find((t) => t.id === 'nurlan').name;
+  for (const [u, h] of [['s1', '#s-projects-gallery'], ['s1', '#s-project-pt'], ['bagdaulet', '#m-projects']]) {
+    const { html } = boot({ role: u === 's1' ? 'student' : 'teacher', id: u }, h, S);
+    assert.ok(html.includes('Есеп жинағы') && !/undefined|NaN/.test(html), h + ': мұғалім жобасы');
+    if (h !== '#s-project-pt') assert.ok(html.includes('Мұғалім жобасы') && html.includes(T), h + ': белгі мен аты'); } }
 // Тапсырмалардың үш көрінісі, жоба беті, командалар, мұғалімнің бақылау тақтасы
 const tk = boot({ role: 'student', id: 's1' }, '#s-tasks').html;
 assert.ok(tk.includes('Істеу керек') && tk.includes('Тексеруде') && tk.includes('data-act="tview"') && tk.includes('data-act="tfilter"'), 'Kanban және сүзгі');

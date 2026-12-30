@@ -48,7 +48,7 @@ const views = [
   [{ role: 'teacher', id: 'bagdaulet' }, '#club-r', 'Робототехника'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#club-v', 'VibeCoders'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#m-tasks', 'Маған тексеруге келгендер'],
-  [{ role: 'teacher', id: 'bagdaulet' }, '#m-projects', 'Оқушылардың жобалары'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-projects', 'data-act="addproj"'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#m-comps', 'OPE-3'],
   [{ role: 'teacher', id: 'bagdaulet' }, '#m-team', 'Ұйым қосу'],
   [{ role: 'student', id: 's1' }, '#s-team', 'Менің рөлім: <b>дизайнер'],

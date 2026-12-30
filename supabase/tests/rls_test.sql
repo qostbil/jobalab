@@ -1,4 +1,4 @@
--- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f ../migrations/009_club_github_org.sql -f rls_test.sql
+-- psql -v ON_ERROR_STOP=1 -f stubs.sql -f ../migrations/001_pbl.sql -f ../migrations/003_projects.sql -f ../migrations/004_profile.sql -f ../migrations/005_level_work.sql -f ../migrations/006_team_members.sql -f ../migrations/007_github_auth.sql -f ../migrations/008_team_manage.sql -f ../migrations/009_club_github_org.sql -f ../migrations/010_teacher_projects.sql -f rls_test.sql
 -- Ойдан шығарылған адамдар: T1 (олимпиада мұғалімі), T2 (робототехника), A (оқушы, жауапты), B (оқушы), C (басқа үйірме оқушысы).
 \set T1 '''00000000-0000-0000-0000-0000000000a1'''
 \set T2 '''00000000-0000-0000-0000-0000000000a2'''
@@ -106,7 +106,11 @@ do $$ begin
   assert (select count(*) from pbl_projects where id = 'p2') = 0, 'команда жобасын бөтен оқушы көрмейді';
 end $$;
 select pg_temp.as_user(:T1);
-select pg_temp.fails($q$ select pbl_add_project('p8', 'x', '', null, null, 'o', 'lyceum', null, 'org') $q$);  -- мұғалім оқушы жобасын қоспайды
+-- Мұғалім жобасы (010_teacher_projects.sql): тек өз үйірмесіне, командасыз, әрқашан public
+select pbl_add_project('p8', 'Мұғалім жобасы', '', null, null, 'o', 'lyceum', null, 'org');
+select pg_temp.fails($q$ select pbl_add_project('p9', 'x', '', null, null, 'r', 'public', null, 'org') $q$);    -- бөтен үйірме
+select pg_temp.fails($q$ select pbl_add_project('p9', 'x', '', null, 't8', null, 'team', null, 'org') $q$);     -- командада мүше емес
+do $$ begin assert (select visibility from pbl_projects where id = 'p8') = 'public'; end $$;
 do $$ begin assert (select count(*) from pbl_projects where id = 'p2') = 1, 'мұғалім өз үйірмесінің команда жобасын көреді'; end $$;
 
 -- Профиль, баптау, жетістік (004_profile.sql)
@@ -220,7 +224,7 @@ select pg_temp.fails($q$ select pbl_register('Жаңа Оқушы', '9A') $q$);
 select pg_temp.fails($q$ select pbl_release_github() $q$);
 do $$ begin
   assert (select (role, cls, grade, github) = ('student', '8A', 8, 'newbie') from pbl_people where id = auth.uid());
-  assert (select count(*) from pbl_projects) = 0, 'командасыз оқушы бөтен жобаны көрмейді';
+  assert (select array_agg(id) from pbl_projects) = array['p8'], 'командасыз оқушы тек мұғалім жобасын көреді';
   assert (select count(*) from pbl_people where role = 'student') = 1, 'тек өзін көреді';
 end $$;
 select pg_temp.as_user(:C);
