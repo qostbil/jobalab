@@ -5,8 +5,8 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const { seed } = require('../js/data.js');
 const DBM = require('../js/db.js');
 
-function boot(user, hash) {
-  const store = { 'pbl-user': user && JSON.stringify(user) };
+function boot(user, hash, state) {
+  const store = { 'pbl-user': user && JSON.stringify(user), 'pbl-demo-v1': state && JSON.stringify(state) };
   const app = { innerHTML: '' };
   const ctx = {
     console, setTimeout, Date, Math, JSON, String, Number, Object, Array, Set,
@@ -53,10 +53,10 @@ const views = [
   [{ role: 'teacher', id: 'bagdaulet' }, '#m-team', 'Ұйым қосу'],
   [{ role: 'student', id: 's1' }, '#s-team', 'Менің рөлім: <b>дизайнер'],
   [{ role: 'resp', id: 's12' }, '#s-team', 'Команда құру'],
-  [{ role: 'teacher', id: 'bagdaulet' }, '#m-profile', 'Хабарландырулар'],
+  [{ role: 'teacher', id: 'bagdaulet' }, '#m-profile-settings', 'Хабарландырулар'],
   [{ role: 'student', id: 's1' }, '#s-profile', 'Портфолио'],
   [{ role: 'student', id: 's1' }, '#s-profile', '2-орын'],
-  [{ role: 'resp', id: 's2' }, '#s-profile', 'Профилімді кім көреді'],
+  [{ role: 'resp', id: 's2' }, '#s-profile-settings', 'Профилімді кім көреді'],
   [{ role: 'student', id: 's1' }, '#s', 'data-act="theme"'],
 ];
 

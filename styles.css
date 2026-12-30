@@ -336,3 +336,4 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .g-fb.ok{background:var(--ok2)}.g-fb.bad{background:var(--warn2)}.g-fb>.i{color:var(--ok)}
 @media (max-width:760px){.g-see{grid-template-columns:1fr}.g-mods{grid-template-columns:1fr}.g-stp button .i{display:none}.g-und{flex-direction:column;text-align:center}}
 .team-resp{display:flex;align-items:center;gap:10px;margin:12px 0}.li select{width:auto;max-width:48%}
+.nav .subnav{display:flex;flex-direction:column;gap:2px;margin-left:20px;padding-left:8px;border-left:1px solid var(--li)}.nav .subnav a{padding:7px 10px;font-size:13px}

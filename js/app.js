@@ -188,7 +188,7 @@
     const on = (h) => route === h || (h.length > 3 && route.startsWith(h + '-'));
     const acc = ACCOUNTS.find((a) => a.role === me.role && a.id === me.id) || { ...me, sub: me.role === 'teacher' ? 'мұғалім' : 'оқушы' };
     const mark = (k, col) => (col ? `<span class="dot" style="background:${col}"></span>` : ic(k));
-    const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Үйірмелерім</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
+    const links = navItems.map(([h, k, t, n, col], i) => `${col && !navItems[i - 1]?.[4] ? '<h6>Ұйымдар</h6>' : ''}<a href="${h}" class="${on(h) ? 'on' : ''}" ${on(h) ? 'aria-current="page"' : ''}>${mark(k, col)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('');
     return `<div class="app">
       <header class="top"><a class="logo" href="${home()}"><img class="mark" src="img/logo.svg" alt=""><span class="wmk">Joba<b>Lab</b></span></a><span class="sp"></span>
         <a class="me" href="${me.role === 'teacher' ? '#m-profile' : '#s-profile'}" title="Профиль мен баптаулар">${av(accName(acc), Math.max(0, ACCOUNTS.indexOf(acc)), '', (me.role === 'teacher' ? P.teacher(S, me.id) : P.student(S, me.id))?.color)}<div>${esc(accName(acc))}<small>${acc.sub}</small></div></a>
@@ -234,11 +234,19 @@
   // Барлық оқушыға ортақ мәзір: компьютерде де, телефонда да сол ретпен.
   const openTasks = (sid) => P.tasksFor(S, sid).filter((t) => ['todo', 'redo', 'late'].includes(P.taskState(S, t, sid))).length;
   const studentMenu = (sid) => [['#s', 'home', tr('nav.home')], ['#s-tasks', 'task', tr('nav.tasks'), openTasks(sid) || ''], ['#s-projects', 'proj', tr('nav.myProjects')], ['#s-comps', 'cup', tr('nav.comps')], ['#s-team', 'team', tr('nav.myTeam')], ['#s-profile', 'user', tr('nav.profile')]];
+  // Мәзірдегі ұйымдар: ашық тұрған ұйымда бірнеше команда болса, астынан командалар тізімі ашылады
+  function clubsNav(cids, teamsIn, clubHref, teamBase, cnt = () => 0) {
+    const [a, b, c] = location.hash.slice(1).split('-');
+    const cur = a === 'club' ? b : b === 'team' ? P.team(S, c)?.clubId ?? c : '';
+    return '<h6>Ұйымдар</h6>' + cids.map((id) => { const ts = teamsIn(id), n = cnt(id), many = ts.length > 1;
+      return `<a href="${clubHref(id, ts)}" class="${id === cur ? 'on' : ''}" ${many ? `aria-expanded="${id === cur}"` : ''}><span class="dot" style="background:${P.club(S, id).color}"></span>${esc(P.club(S, id).short)}${n ? `<span class="cnt">${n}</span>` : ''}</a>`
+        + (many && id === cur ? `<div class="subnav">${ts.map((t) => `<a href="${teamBase}-${t.id}" class="${t.id === c ? 'on' : ''}">${esc(t.name)}</a>`).join('')}</div>` : ''); }).join('');
+  }
+  const studentClubs = (sid) => clubsNav(P.clubIdsOf(S, sid), (c) => P.teamsOf(S, sid).filter((t) => t.clubId === c), (c, ts) => `#s-team-${ts.length === 1 ? ts[0].id : c}`, '#s-team');
   function studentNav(sid) {
     const open = P.tasksFor(S, sid).filter((t) => ['todo', 'redo', 'late'].includes(P.taskState(S, t, sid))).length;
     const items = studentMenu(sid, open);
-    const clubs = P.clubIdsOf(S, sid).map((c) => `<a href="#s-team">${`<span class="dot" style="background:${P.club(S, c).color}"></span>`}${esc(P.club(S, c).short)}</a>`).join('');
-    return { items, extra: `<h6>Үйірмелерім</h6>${clubs}${acctCard(sid)}` };
+    return { items, extra: studentClubs(sid) + acctCard(sid) };
   }
 
   function viewStudentHome(sid) {
@@ -431,9 +439,13 @@
     return `<div class="k" style="margin-top:10px"><b>Ортақ жобалар:</b> ${projs.map((x) => `<a href="#s-project-${x.id}">${esc(x.title)}</a>`).join(', ') || 'әзірге жоқ'}</div>
       <div class="k"><b>Жарыстар:</b> ${comps.map((c) => esc(c.title)).join(', ') || 'әзірге жоқ'}</div>`;
   }
-  function viewStudentTeam(sid) {
+  // sel: команданың не ұйымның id-і; бос болса, барлық командасы. Телефонда бүйір мәзір жоқ, сондықтан тізім бетте де тұрады.
+  function viewStudentTeam(sid, sel) {
+    const all = P.teamsOf(S, sid), one = all.find((t) => t.id === sel), cid = one?.clubId ?? (all.some((t) => t.clubId === sel) ? sel : '');
+    const list = cid ? all.filter((t) => t.clubId === cid) : all, allHref = '#s-team' + (cid ? '-' + cid : '');
+    const pick = list.length > 1 ? `<nav class="tabs" aria-label="Командалар">${[[allHref, 'Барлығы', !one], ...list.map((t) => [`#s-team-${t.id}`, esc(t.name), t === one])].map(([h, x, on]) => `<a href="${h}" class="${on ? 'on' : ''}">${x}</a>`).join('')}</nav>` : '';
     const canAdd = [...new Set(P.responsibleTeams(S, sid).map((t) => t.clubId))];
-    return `<div class="hello"><h3>Командам</h3><span class="sp"></span>${canAdd.map((c) => `<button class="btn" data-act="teamadd" data-club="${c}">${ic('plus')}Команда құру${canAdd.length > 1 ? ' · ' + esc(P.club(S, c).short) : ''}</button>`).join('')}</div>` + (P.teamsOf(S, sid).map((t) => {
+    return `<div class="hello"><h3>Командам</h3><span class="sp"></span>${canAdd.map((c) => `<button class="btn" data-act="teamadd" data-club="${c}">${ic('plus')}Команда құру${canAdd.length > 1 ? ' · ' + esc(P.club(S, c).short) : ''}</button>`).join('')}</div>${pick}` + ((one ? [one] : list).map((t) => {
       const ns = P.nextSession(S, [t.id]);
       return `<div class="c s6"><h4>${esc(t.name)} <span class="chip">${clubDot(t.clubId)}${esc(P.club(S, t.clubId).short)}</span></h4>
         <div class="k">Менің рөлім: <b>${[P.ROLES[t.roles?.[sid]], sid === t.responsibleId && 'жауапты оқушы'].filter(Boolean).join(', ') || 'мүше'}</b></div>
@@ -448,7 +460,7 @@
     // Жауапты оқушыда да ортақ мәзір, оның астында жауапты оқушының бөлімі.
     const resp = [['#r', 'chk', 'Қатысу'], ['#r-team', 'users', 'Команда бақылауы'], ['#r-review', 'task', 'Тексеру', P.respQueue(S, sid).length || '']];
     const on = (h) => location.hash === h;
-    return { items: studentMenu(sid), extra: `<h6>Жауапты оқушы</h6>${resp.map(([h, k, t, n]) => `<a href="${h}" class="${on(h) ? 'on' : ''}">${ic(k)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('')}${acctCard(sid)}` };
+    return { items: studentMenu(sid), extra: `<h6>Жауапты оқушы</h6>${resp.map(([h, k, t, n]) => `<a href="${h}" class="${on(h) ? 'on' : ''}">${ic(k)}${t}${n ? `<span class="cnt">${n}</span>` : ''}</a>`).join('')}${studentClubs(sid)}${acctCard(sid)}` };
   }
   const respTeam = (sid) => {
     const teams = P.responsibleTeams(S, sid);
@@ -536,10 +548,8 @@
   // Мұғалімге де оқушыдағыдай ортақ мәзір; үйірмелер мәзірдің астында және әр бөлімнің ішінде.
   function teacherNav() {
     const pend = (c) => P.pendingAttendance(S, [c]).length + P.reviewQueue(S, [c]).length;
-    const items = [['#m', 'home', tr('nav.home')], ['#m-tasks', 'task', tr('nav.tasks'), P.reviewQueue(S, myClubs()).length || ''], ['#m-projects', 'proj', tr('nav.projects')], ['#m-comps', 'cup', tr('nav.comps')], ['#m-team', 'team', tr('nav.teams')], ['#m-profile', 'user', tr('nav.settings')]];
-    const route = location.hash;
-    const clubs = myClubs().map((c) => `<a href="#club-${c}" class="${route.startsWith('#club-' + c) ? 'on' : ''}"><span class="dot" style="background:${P.club(S, c).color}"></span>${esc(P.club(S, c).short)}${pend(c) ? `<span class="cnt">${pend(c)}</span>` : ''}</a>`).join('');
-    return { items, extra: `<h6>Үйірмелерім</h6>${clubs}` };
+    const items = [['#m', 'home', tr('nav.home')], ['#m-tasks', 'task', tr('nav.tasks'), P.reviewQueue(S, myClubs()).length || ''], ['#m-projects', 'proj', tr('nav.projects')], ['#m-comps', 'cup', tr('nav.comps')], ['#m-team', 'team', tr('nav.teams')], ['#m-profile', 'user', tr('nav.profile')]];
+    return { items, extra: clubsNav(myClubs(), clubTeams, (c) => `#club-${c}`, '#m-team', pend) };
   }
   const heatColor = (p) => `var(--h${p >= 75 ? 3 : p >= 50 ? 2 : p >= 25 ? 1 : 0})`;
   const clubTeams = (cid) => S.teams.filter((t) => t.clubId === cid);
@@ -631,7 +641,7 @@
       <p class="k" style="margin:8px 0 0">Артта қалды деп белгіленеді: кешіккен тапсырма бар, қатысу 70%-дан төмен не 7 күннен астам белсенділік жоқ.</p></div>`;
   }
 
-  function viewProfile() {
+  function viewProfile(tab) {
     const isT = me.role === 'teacher', id = me.id, p = isT ? P.teacher(S, id) : P.student(S, id), st = P.settingsOf(S, me.role === 'teacher' ? 'teacher' : 'student', id);
     const idx = Math.max(0, isT ? ACCOUNTS.findIndex((a) => a.id === id) : S.students.findIndex((x) => x.id === id));
     const sub = isT ? `${p.clubIds.length} үйірме мұғалімі` : `${esc(p.cls)} · оқушы`;
@@ -651,13 +661,16 @@
       <div class="set col"><span>${tr('set.notify')}</span>${isT ? chk('reviews', 'Тексеруге жаңа жұмыс келгенде') + chk('attendance', 'Жауапты оқушы қатысуды жібергенде') + chk('due', 'Жарыс жақындағанда') : chk('tasks', 'Жаңа тапсырма берілгенде') + chk('due', 'Мерзім жақындағанда') + chk('results', 'Жұмысым тексерілгенде')}</div>
       <p class="k" style="margin:0">Демо: таңдауыңыз сақталады, хабарландыру нақты нұсқада іске қосылады.</p></div>`;
     const security = `<div class="c s12 row-c"><h4>Қауіпсіздік</h4><span class="sp"></span><button class="btn g" data-act="pwd">Құпиясөзді өзгерту</button><button class="btn g" data-act="logout">Шығу</button></div>`;
+    const base = isT ? '#m-profile' : '#s-profile', inSet = tab === 'settings';
+    const top = hero + `<nav class="tabs" aria-label="Профиль бөлімдері">${[[base, tr('nav.profile'), !inSet], [base + '-settings', tr('set.title'), inSet]].map(([h, x, on]) => `<a href="${h}" class="${on ? 'on' : ''}">${x}</a>`).join('')}</nav>`;
+    if (inSet) return top + settings + security;
     if (isT) {
       const clubs = p.clubIds.map((c) => { const cl = P.club(S, c), ses = S.sessions.filter((x) => x.clubId === c);
         return `<div class="li">${clubDot(c)}<div class="t">${esc(cl.name)}<small>${esc(cl.room || '')}${ses.length ? ' · ' + ses.map((x) => DAYS[x.day].slice(0, 2) + ' ' + x.time).join(', ') : ''}</small></div><a href="#club-${c}">Ашу →</a></div>`; }).join('');
-      return hero + monitorBoard(p.clubIds) + links + settings + `<div class="c s12"><h4>Үйірмелерім</h4>${clubs}</div>` + security;
+      return top + monitorBoard(p.clubIds) + links + `<div class="c s6"><h4>Ұйымдар</h4>${clubs}</div>`;
     }
-    const myTeams = P.teamsOf(S, id).map((t) => `<div class="li"><div class="avs">${t.memberIds.slice(0, 5).map((m) => avS(m)).join('')}</div><div class="t">${esc(t.name)}<small>${esc(P.club(S, t.clubId).short)} · ${t.memberIds.length} мүше${t.responsibleId === id ? ' · мен жауаптымын' : ''}</small></div><a href="#s-team">Ашу →</a></div>`).join('');
-    return hero + links + settings + `<div class="c s12"><h4>Командаларым</h4>${myTeams || empty('Әзірге командада жоқсыз')}</div>` + portfolio(id) + security;
+    const myTeams = P.teamsOf(S, id).map((t) => `<div class="li"><div class="avs">${t.memberIds.slice(0, 5).map((m) => avS(m)).join('')}</div><div class="t">${esc(t.name)}<small>${esc(P.club(S, t.clubId).short)} · ${t.memberIds.length} мүше${t.responsibleId === id ? ' · мен жауаптымын' : ''}</small></div><a href="#s-team-${t.id}">Ашу →</a></div>`).join('');
+    return top + links + `<div class="c s6"><h4>Командаларым</h4>${myTeams || empty('Әзірге командада жоқсыз')}</div>` + portfolio(id);
   }
   // Портфолио: жобалар мен жетістіктер бір торда.
   function portfolio(sid) {
@@ -699,7 +712,9 @@
     ${t.memberIds.map((m) => `<div class="li">${avS(m, 's')}<div class="t">${nm(m)}<small>${esc(P.student(S, m)?.cls || '')}</small></div>${m === t.responsibleId ? '<span class="chip b">жауапты</span>' : ''}<select data-act="setrole" data-team="${t.id}" data-m="${m}" aria-label="${nm(m)}: рөлі">${roleOpts(t.roles?.[m])}</select></div>`).join('') || empty('Командада әзірге оқушы жоқ')}
     ${t.memberIds.length ? `<label class="team-resp">Жауапты оқушы<select data-act="setresp" data-team="${t.id}"><option value="">тағайындалмаған</option>${t.memberIds.map((m) => `<option value="${m}" ${m === t.responsibleId ? 'selected' : ''}>${nm(m)}</option>`).join('')}</select></label>` : ''}
     <div class="row-c"><button class="btn g sm" data-act="teamedit" data-t="${t.id}">Құрамын өзгерту</button><button class="btn g sm" data-act="teamname" data-t="${t.id}">Атауын өзгерту</button><button class="btn g sm" data-act="teamdel" data-t="${t.id}">Өшіру</button></div></div>`;
-  function viewTeacherTeams() {
+  function viewTeacherTeams(sel) {
+    const one = P.team(S, sel);
+    if (one && myClubs().includes(one.clubId)) return `<div class="hello"><h3>${esc(one.name)}</h3><span class="sp"></span><a class="btn g" href="#m-team">Барлық командалар</a></div>${clubHead(one.clubId)}${teamCard(one)}`;
     const fresh = P.teamless(S);
     return `<div class="hello"><h3>Командалар</h3><span class="sp"></span><button class="btn" data-act="clubedit">${ic('plus')}Ұйым қосу</button></div>`
       + (fresh.length ? `<div class="c s12"><h4>Командасы жоқ оқушылар</h4>${fresh.map((x) => `<div class="li">${avS(x.id, 's')}<div class="t">${nm(x.id)}<small>${esc(x.cls)}</small></div></div>`).join('')}<p class="k">Команданың «Құрамын өзгерту» батырмасы арқылы қосасыз.</p></div>` : '')
@@ -752,11 +767,11 @@
       body = errorView('Бұл бет табылмады', 'Сілтеме ескірген не қате жазылған болуы мүмкін.');
     } else if (a === 's' && studentId) {
       nav = me.role === 'resp' ? respNav(studentId) : studentNav(studentId);
-      body = b === 'profile' ? viewProfile() : b === 'tasks' ? viewStudentTasks(studentId, c) : b === 'projects' ? viewStudentProjects(studentId, c) : b === 'project' ? viewProject(studentId, c) : b === 'comps' ? viewStudentComps(studentId) : b === 'team' ? viewStudentTeam(studentId) : viewStudentHome(studentId);
+      body = b === 'profile' ? viewProfile(c) : b === 'tasks' ? viewStudentTasks(studentId, c) : b === 'projects' ? viewStudentProjects(studentId, c) : b === 'project' ? viewProject(studentId, c) : b === 'comps' ? viewStudentComps(studentId) : b === 'team' ? viewStudentTeam(studentId, c) : viewStudentHome(studentId);
     } else if (a === 'r' && me.role === 'resp') {
       nav = respNav(studentId); body = b === 'team' ? viewRespTeam(studentId) : b === 'review' ? viewRespReview(studentId) : viewRespAttendance(studentId);
     } else if (a === 'm' && me.role === 'teacher') {
-      nav = teacherNav(); body = b === 'profile' ? viewProfile() : b === 'tasks' ? viewTeacherTasks() : b === 'projects' ? viewTeacherProjects() : b === 'comps' ? viewTeacherComps() : b === 'team' ? viewTeacherTeams() : viewMulti();
+      nav = teacherNav(); body = b === 'profile' ? viewProfile(c) : b === 'tasks' ? viewTeacherTasks() : b === 'projects' ? viewTeacherProjects() : b === 'comps' ? viewTeacherComps() : b === 'team' ? viewTeacherTeams(c) : viewMulti();
     } else if (a === 'club' && me.role === 'teacher') {
       nav = teacherNav(); body = viewClub(b, c);
     } else { location.replace(home()); return; }
