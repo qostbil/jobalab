@@ -85,11 +85,11 @@ function toRows(S) {
     pbl_reminders: S.reminders.map((r) => ({ task_id: r.taskId, student_id: r.studentId, by: r.by, date: r.date })),
     pbl_first_works: S.firstWorks.map((f) => ({ student_id: f.studentId, title: f.title, url: f.url, gh: f.gh || null })),
     pbl_projects: (S.projects || []).map((x) => ({ id: x.id, owner_id: x.ownerId, team_id: x.teamId, club_id: x.clubId, title: x.title, descr: x.desc,
-      url: x.url || null, visibility: x.visibility, member_ids: x.memberIds, repo: x.repo, gh: x.gh || null })),
+      url: x.url || null, gh_repo: x.ghRepo || null, visibility: x.visibility, member_ids: x.memberIds, repo: x.repo, gh: x.gh || null })),
   };
 }
 const rows = toRows(seed());
-async function bootDb(user, hash, data = rows) {
+async function bootDb(user, hash, data = rows, github = null) { // github: PBL_GITHUB.load-тың жалған жауабы, болса адамда токен бар
   const app = { innerHTML: '' }, calls = [];
   const ctx = {
     toasts: [],
@@ -97,13 +97,14 @@ async function bootDb(user, hash, data = rows) {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     location: { hash, replace(h) { this.hash = h; } },
     document: { getElementById: () => app, addEventListener() {}, title: '', body: { append(el) { ctx.toasts.push(el.textContent); } }, createElement: () => ({ remove() {}, setAttribute() {}, insertAdjacentHTML() {} }) },
-    addEventListener() {}, supabase: {},
-    PBL_CONFIG: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk', loginDomain: 'pbl.local' },
+    addEventListener() {}, setInterval() {}, supabase: {},
+    PBL_CONFIG: { supabaseUrl: 'https://x.supabase.co', supabaseKey: 'pk', loginDomain: 'pbl.local', githubOrg: 'qostbil' },
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of ['js/i18n.js', 'js/db.js', 'js/data.js', 'js/guide.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
-  ctx.PBL_DB = { ...ctx.PBL_DB, connect() {}, userId: async () => user?.id || null, load: async (uid) => ({ S: DBM.toState(data), me: DBM.roleOf(data, uid) }), call: async (fn, a) => calls.push([fn, a]), onSignedOut: (cb) => { ctx.signedOut = cb; } };
+  for (const f of ['js/i18n.js', 'js/db.js', 'js/github.js', 'js/data.js', 'js/guide.js', 'js/logic.js']) vm.runInContext(read(f), ctx, { filename: f });
+  ctx.PBL_DB = { ...ctx.PBL_DB, connect() {}, userId: async () => user?.id || null, load: async (uid) => ({ S: DBM.toState(data), me: DBM.roleOf(data, uid) }), call: async (fn, a) => calls.push([fn, a]), onSignedOut: (cb) => { ctx.signedOut = cb; }, ghForget() {}, takeGhError: () => null, ghToken: () => (github ? 'tok' : null) };
+  if (github) ctx.PBL_GITHUB = { ...ctx.PBL_GITHUB, load: github };
   vm.runInContext(read('js/app.js'), ctx, { filename: 'js/app.js' });
   const loading = app.innerHTML;
   await new Promise((r) => setTimeout(r, 0));

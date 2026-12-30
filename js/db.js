@@ -38,7 +38,7 @@
         score: w.score, comment: w.comment, respScore: w.resp_score, respComment: w.resp_comment })])),
       firstWorks: r.pbl_first_works.map((f) => clean({ studentId: f.student_id, title: f.title, url: f.url, gh: f.gh })),
       projects: (r.pbl_projects || []).map((x) => clean({ id: x.id, ownerId: x.owner_id, teamId: x.team_id, clubId: x.club_id, title: x.title, desc: x.descr || '',
-        url: x.url || '', visibility: x.visibility, memberIds: x.member_ids || [], repo: x.repo, gh: x.gh })),
+        url: x.url || '', visibility: x.visibility, memberIds: x.member_ids || [], repo: x.repo, ghRepo: x.gh_repo, gh: x.gh })),
       aiChecks: r.pbl_ai_checks.map((c) => ({ studentId: c.student_id, date: c.date })),
       attendance: r.pbl_attendance.map((a) => ({ id: a.id, teamId: a.team_id, date: a.date, by: a.by, status: a.status, marks: a.marks || {} })),
       solves: r.pbl_solves.map((s) => ({ studentId: s.student_id, date: s.date, topic: s.topic, site: s.site })),
@@ -56,9 +56,18 @@
 
   // Кірген күй (сессия) біткен: токен ескірген не жарамсыз
   const expired = (e) => Number(e?.status) === 401 || /jwt expired|invalid jwt|refresh token|session (not found|missing)/i.test(String(e?.message || ''));
+  const GH_ERR = {
+    identity_already_exists: 'Бұл GitHub аккаунты басқа JobaLab аккаунтына байланған.',
+    signup_disabled: 'Жаңа аккаунтпен тіркелу жабық. Мұғаліміңізге айтыңыз.',
+    access_denied: 'GitHub рұқсаты берілмеді.',
+    github_off: 'GitHub арқылы кіру әлі қосылмаған. Логин мен құпиясөзбен кіріңіз.',
+    manual_linking_disabled: 'GitHub-ты байланыстыру әлі қосылмаған. Мұғаліміңізге айтыңыз.',
+    github_failed: 'GitHub арқылы кіру сәтсіз болды. Қайта көріңіз.',
+  };
   // Supabase қатесін оқушыға түсінікті мәтінге айналдырады: қате логин, желі жоқ, база жауап бермейді.
   function errorText(e) {
     const msg = String(e?.message || ''), st = Number(e?.status) || 0;
+    if (GH_ERR[e?.code]) return GH_ERR[e.code];
     if (/invalid login credentials|invalid_credentials/i.test(msg) || e?.code === 'invalid_credentials') return 'Логин не құпиясөз қате';
     if (expired(e)) return 'Сессия бітті. Қайта кіріңіз.';
     if (/email not confirmed/i.test(msg)) return 'Аккаунт әлі расталмаған. Мұғаліміңізге хабарласыңыз.';
@@ -81,17 +90,56 @@
     }
   }
 
-  let sb = null, cfg = null;
+  let sb = null, cfg = null, ghError = null;
+  // GitHub токені осы құрылғыда ғана сақталады: Supabase оны тек GitHub-пен кірген сәтте береді.
+  const GKEY = 'jobalab-gh';
+  const ghSaved = () => { try { return JSON.parse(localStorage.getItem(GKEY)); } catch (e) { return null; } };
+  const ghForget = () => { try { localStorage.removeItem(GKEY); } catch (e) { /* сақтау орны жоқ */ } };
+  // GitHub-тан қатемен қайтқанда (?error=…) кодын алып, мекенжайды тазалайды
+  function takeUrlError() {
+    const u = new URL(location.href), q = new URLSearchParams(u.search.slice(1) + '&' + u.hash.slice(1));
+    if (!q.get('error')) return;
+    ghError = [q.get('error_code'), q.get('error')].find((c) => GH_ERR[c]) || 'github_failed';
+    history.replaceState(null, '', u.pathname);
+  }
   const fail = (error) => { if (error) throw error; };
   const API = {
     toState, roleOf, errorText, expired, readAll,
-    connect(c) { cfg = c; sb = root.supabase.createClient(c.supabaseUrl, c.supabaseKey); },
+    connect(c) { cfg = c; takeUrlError(); sb = root.supabase.createClient(c.supabaseUrl, c.supabaseKey, { auth: { flowType: 'pkce' } }); },
     email: (login) => (login.includes('@') ? login.trim() : `${login.trim().toLowerCase()}@${cfg.loginDomain}`),
     async signIn(login, password) { fail((await sb.auth.signInWithPassword({ email: API.email(login), password })).error); },
-    async signOut() { await sb.auth.signOut(); },
+    async signOut() { ghForget(); await sb.auth.signOut(); },
+    // GitHub-тың өз бетіне жібереді. link: кіріп тұрған аккаунтқа байланыстыру, әйтпесе GitHub-пен кіру.
+    async github(link) {
+      const set = await fetch(cfg.supabaseUrl + '/auth/v1/settings', { headers: { apikey: cfg.supabaseKey } }).then((r) => r.json());
+      if (!set.external?.github) throw { code: 'github_off' };
+      const o = { provider: 'github', options: { redirectTo: location.origin + location.pathname } };
+      fail((await (link ? sb.auth.linkIdentity(o) : sb.auth.signInWithOAuth(o))).error);
+    },
+    async unlinkGithub() {
+      const { data, error } = await sb.auth.getUserIdentities(); fail(error);
+      const it = data.identities.find((x) => x.provider === 'github');
+      if (it) fail((await sb.auth.unlinkIdentity(it)).error);
+      ghForget(); await API.call('github_login');
+    },
+    ghToken: (uid) => { const g = ghSaved(); return g?.uid === uid ? g.token : null; },
+    ghForget,
+    // Логині бар адам GitHub-пен бірден кірсе: GitHub-ты босатып, кіру бетіне қайтарады
+    async releaseGithub() { await API.call('release_github'); ghForget(); await sb.auth.signOut({ scope: 'local' }); },
+    // GitHub-тан қайтқандағы қате, бір рет беріледі
+    takeGhError() { const c = ghError; ghError = null; return c && GH_ERR[c]; },
     // Сессия біткенде не басқа қойындыда шыққанда сайт кіру бетіне қайтады
     onSignedOut(cb) { sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') cb(); }); },
-    async userId() { const { data } = await sb.auth.getSession(); return data.session?.user?.id || null; },
+    async userId() {
+      const back = new URLSearchParams(location.search).has('code');
+      const { data } = await sb.auth.getSession(), s = data.session, uid = s?.user?.id || null;
+      if (back && !s?.provider_token) ghError = 'github_failed';
+      if (!s?.provider_token || s.provider_token === API.ghToken(uid)) return uid;
+      // GitHub-тан жаңа қайтты: логинді база өзі растайды
+      await API.call('github_login');
+      try { localStorage.setItem(GKEY, JSON.stringify({ uid, token: s.provider_token })); } catch (e) { /* токенсіз де жұмыс істейді */ }
+      return uid;
+    },
     async load(uid) {
       const res = await Promise.all(TABLES.map((t) => readAll((a, b) => sb.from(t).select('*').range(a, b))));
       const rows = Object.fromEntries(TABLES.map((t, i) => [t, res[i]]));
